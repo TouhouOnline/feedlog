@@ -1,9 +1,9 @@
 import type { H3Event } from 'h3'
 import { getRequestURL } from 'h3'
 import { jwtVerify } from 'jose'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, like, ne, sql } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
-import { user } from '#layers/feedlog/server/db/schemas'
+import { member, user } from '#layers/feedlog/server/db/schemas'
 import { DEFAULT_ORG_ID } from '#layers/feedlog/shared/constants/default-org'
 
 // Product-SSO helpers: verify the customer-signed HS256 JWT, resolve the
@@ -22,6 +22,7 @@ export interface SsoIdentity {
   name: string
   image: string | null
   username?: string
+  announcementAdminId?: string | null
 }
 
 export const touhouSsoOrg = () => process.env.NUXT_PUBLIC_TOUHOU_ACCOUNT_SITE ? DEFAULT_ORG_ID : undefined
@@ -79,7 +80,46 @@ export async function verifySsoJwt(token: string, secrets: string[]): Promise<Ss
   const username = typeof payload.username === 'string' && /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,32}$/.test(payload.username)
     ? payload.username
     : undefined
-  return { email: normalizedEmail, name, image, username }
+  const adminId = payload.announcementAdminId
+  const announcementAdminId = adminId === null || (typeof adminId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(adminId))
+    ? adminId
+    : undefined
+  return { email: normalizedEmail, name, image, username, announcementAdminId }
+}
+
+const announcementMembershipPrefix = 'touhou-announcement:'
+
+export async function syncAnnouncementMembership(
+  db: ReturnType<typeof useDB>,
+  orgId: string,
+  userId: string,
+  accountId: string | null,
+) {
+  if (orgId !== touhouSsoOrg()) return
+  if (accountId === null) {
+    await db.delete(member).where(and(
+      eq(member.organizationId, orgId), eq(member.userId, userId), eq(member.role, 'manager'),
+      like(member.id, `${announcementMembershipPrefix}%`),
+    ))
+    return
+  }
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${announcementMembershipPrefix + accountId}, 0))`)
+    // The main account may change email and therefore resolve to a different
+    // FeedLog user on its next login. Retire the previous managed grant.
+    await tx.delete(member).where(and(
+      eq(member.organizationId, orgId), eq(member.role, 'manager'), ne(member.userId, userId),
+      like(member.id, `${announcementMembershipPrefix}%`),
+      sql`split_part(${member.id}, ':', 2) = ${accountId}`,
+    ))
+    // A later grant gets a fresh membership ID, so an old MCP grant stays invalid.
+    await tx.insert(member).values({
+      id: `${announcementMembershipPrefix}${accountId}:${uuidv7()}`,
+      organizationId: orgId,
+      userId,
+      role: 'manager',
+    }).onConflictDoNothing({ target: [member.organizationId, member.userId] })
+  })
 }
 
 // Identity key = email. emailVerified=true so a later verified Google/password
