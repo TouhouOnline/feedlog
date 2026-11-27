@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'dashboard', middleware: 'admin' })
 
 const { data: session } = useAuthSession()
+const { site: accountSite, profileUrl } = useTouhouAccount()
 const { open: openLogin } = useLoginModal()
 const portal = usePortalOrg()
 const route = useRoute()
@@ -37,7 +38,12 @@ useHead({ title: () => t('settings.personal.profile') })
           <h3 id="edit-profile-heading" class="font-heading text-sm font-bold">{{ $t('auth.profile.title') }}</h3>
           <p class="mt-0.5 text-xs text-muted-foreground">{{ $t('auth.profile.subtitle') }}</p>
         </div>
-        <AccountProfileForm v-if="!isSsoSession" card />
+        <div v-if="accountSite" class="dashboard-panel-body">
+          <Button variant="outline" as-child>
+            <a :href="profileUrl(session?.user.touhouUsername, '#edit')">{{ $t('nav.editProfile') }}</a>
+          </Button>
+        </div>
+        <AccountProfileForm v-else-if="!isSsoSession" card />
         <div v-else class="dashboard-panel-body space-y-4">
           <p class="text-sm text-muted-foreground">{{ $t('auth.localAuthRequired', { org: portal.name }) }}</p>
           <Button variant="outline" @click="openLogin(LOCAL_AUTH_REASON)">{{ $t('common.signIn') }}</Button>
@@ -53,7 +59,12 @@ useHead({ title: () => t('settings.personal.profile') })
             {{ $t(hasPassword === false && !isSsoSession ? 'auth.changePassword.setSubtitle' : 'auth.changePassword.subtitle') }}
           </p>
         </div>
-        <AccountPasswordForm v-if="!isSsoSession" v-model:has-password="hasPassword" card />
+        <div v-if="accountSite" class="dashboard-panel-body">
+          <Button variant="outline" as-child>
+            <a :href="profileUrl(session?.user.touhouUsername, '#security')">{{ $t('nav.changePassword') }}</a>
+          </Button>
+        </div>
+        <AccountPasswordForm v-else-if="!isSsoSession" v-model:has-password="hasPassword" card />
         <div v-else class="dashboard-panel-body space-y-4">
           <p class="text-sm text-muted-foreground">{{ $t('auth.localAuthRequired', { org: portal.name }) }}</p>
           <Button variant="outline" @click="openLogin(LOCAL_AUTH_REASON)">{{ $t('common.signIn') }}</Button>

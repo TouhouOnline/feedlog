@@ -60,6 +60,7 @@ const { canEdit: canEditPost, canDelete: canDeletePost, isOrgManager, showMenu: 
 
 
 const { authorName } = useAuthorDisplay()
+const { site: accountSite, profileUrl } = useTouhouAccount()
 
 // Board name
 const boardName = computed(() => {
@@ -555,6 +556,11 @@ async function handleShare() {
             <UserAvatar :author="post.author" :size="8" />
             <div class="flex-1 min-w-0">
               <p class="text-sm font-bold truncate">{{ authorName(post.author) }}</p>
+              <a
+                v-if="accountSite && post.author?.touhouUsername"
+                :href="profileUrl(post.author.touhouUsername)"
+                class="block text-xs text-muted-foreground truncate hover:text-foreground hover:underline"
+              >@{{ post.author.touhouUsername }}</a>
               <!-- No role check here on purpose: the API only ships email to staff,
                    and never for a guest — their address is a placeholder. -->
               <div v-if="post.author?.email" class="flex items-center gap-1">

@@ -1,9 +1,10 @@
 import type { H3Event } from 'h3'
 import { getRequestURL } from 'h3'
 import { jwtVerify } from 'jose'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 import { user } from '#layers/feedlog/server/db/schemas'
+import { DEFAULT_ORG_ID } from '#layers/feedlog/shared/constants/default-org'
 
 // Product-SSO helpers: verify the customer-signed HS256 JWT, resolve the
 // asserted identity to a user row, guard the return_to target against open
@@ -20,6 +21,13 @@ export interface SsoIdentity {
   email: string
   name: string
   image: string | null
+  username?: string
+}
+
+export const touhouSsoOrg = () => process.env.NUXT_PUBLIC_TOUHOU_ACCOUNT_SITE ? DEFAULT_ORG_ID : undefined
+
+export function isTouhouMcpSession(ssoOrgId: string | null | undefined, username: string | null | undefined) {
+  return !!ssoOrgId && ssoOrgId === touhouSsoOrg() && !!username
 }
 
 // Verify against every enabled secret until one matches (no `kid` needed on the
@@ -55,8 +63,7 @@ export async function verifySsoJwt(token: string, secrets: string[]): Promise<Ss
   }
 
   // email is the identity key — hard-required. name backs a NOT NULL
-  // column; fall back to the email when the org omits it. All other claims are
-  // ignored (no custom-field mechanism).
+  // column; fall back to the email when the org omits it.
   const email = payload.email
   if (typeof email !== 'string' || !email.includes('@')) {
     throw createError({ statusCode: 400, message: 'SSO token must carry a valid email claim' })
@@ -69,7 +76,10 @@ export async function verifySsoJwt(token: string, secrets: string[]): Promise<Ss
     ? payload.picture
     : null
 
-  return { email: normalizedEmail, name, image }
+  const username = typeof payload.username === 'string' && /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,32}$/.test(payload.username)
+    ? payload.username
+    : undefined
+  return { email: normalizedEmail, name, image, username }
 }
 
 // Identity key = email. emailVerified=true so a later verified Google/password
@@ -77,11 +87,20 @@ export async function verifySsoJwt(token: string, secrets: string[]): Promise<Ss
 // email out. ON CONFLICT keeps concurrent first-touch requests for the same
 // email from racing on the unique email constraint.
 //
-// Insert-only: an existing row is reused as-is, never updated. The `user` row is
-// global (one per email across all orgs) and this runs before the session's
-// host-binding collar exists — updating name/image here would let an org
-// overwrite a user's global profile from outside its own board.
-export async function findOrCreateSsoUser(db: ReturnType<typeof useDB>, identity: SsoIdentity): Promise<string> {
+// Only the configured first-party login may refresh the global profile.
+export async function findOrCreateSsoUser(db: ReturnType<typeof useDB>, identity: SsoIdentity, syncProfile = false): Promise<string> {
+  const profile = { name: identity.name, image: identity.image, touhouUsername: identity.username }
+  if (syncProfile && identity.username) {
+    await db.insert(user)
+      .values({ id: uuidv7(), email: identity.email, emailVerified: true, ...profile })
+      .onConflictDoUpdate({
+        target: user.email,
+        set: profile,
+        setWhere: sql`(${user.name}, ${user.image}, ${user.touhouUsername}) is distinct from
+                      (${profile.name}, ${profile.image}, ${profile.touhouUsername})`,
+      })
+  }
+
   const existing = await db
     .select({ id: user.id })
     .from(user)

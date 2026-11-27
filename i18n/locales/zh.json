@@ -438,6 +438,7 @@
       "emailNotVerified": "请先验证邮箱再登录",
       "invalidCredentials": "邮箱或密码错误",
       "signInFailed": "登录失败",
+      "signOutFailed": "退出失败，请重试。",
       "passwordTooShort": "密码至少需 8 个字符",
       "signUpFailed": "注册失败",
       "notYetVerified": "邮箱尚未验证,请查收邮件",

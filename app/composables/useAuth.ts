@@ -13,6 +13,7 @@ interface AuthSession {
     image: string | null
     isAnonymous?: boolean
     role: string | null
+    touhouUsername?: string | null
   }
   session: {
     id: string

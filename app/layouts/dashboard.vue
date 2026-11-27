@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { resolveAttachmentUrl } from '#layers/feedlog/app/utils/attachment'
 
-const { signOut } = useAuth()
+const { logout } = useTouhouAccount()
 const { data: session } = await useAuthSession()
 const localePath = useLocalePath()
 
@@ -18,11 +18,7 @@ watch(user, () => { avatarError.value = false })
 
 const { isOpen: showLoginModal } = useLoginModal()
 
-async function handleSignOut() {
-  await signOut()
-  session.value = null
-  navigateTo(localePath('/'))
-}
+const handleSignOut = () => logout(localePath('/'))
 
 const { mainNav, aiNav, personalNav, productNav, settingsNav } = useDashboardNav()
 const { t } = useI18n()

@@ -5,6 +5,13 @@ const { signIn, signUp, requestPasswordReset } = useAuth()
 const { t } = useI18n()
 
 const open = defineModel<boolean>('open', { default: false })
+const accountSite = useRuntimeConfig().public.touhouAccountSite
+watch(open, (value) => {
+  if (!import.meta.client || !value || !accountSite) return
+  const { pathname, search, hash } = window.location
+  const query = new URLSearchParams({ login: '1', return_to: pathname + search + hash })
+  window.location.assign(`/api/v1/feedback?${query}`)
+}, { immediate: true })
 
 type ModalState = 'sign-in' | 'sign-in-email' | 'sign-up-email' | 'verify-email' | 'forgot-password' | 'reset-sent'
 const state = ref<ModalState>('sign-in')
@@ -342,7 +349,7 @@ const showPassword = ref(false)
 </script>
 
 <template>
-  <Dialog v-if="open" :open="true" @update:open="open = $event">
+  <Dialog v-if="open && !accountSite" :open="true" @update:open="open = $event">
     <DialogContent class="sm:max-w-sm">
       <!-- State 1: Sign In (OAuth first) -->
       <template v-if="state === 'sign-in'">

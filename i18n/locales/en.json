@@ -438,6 +438,7 @@
       "emailNotVerified": "Please verify your email before signing in",
       "invalidCredentials": "Invalid email or password",
       "signInFailed": "Sign in failed",
+      "signOutFailed": "Could not sign out. Try again.",
       "passwordTooShort": "Password must be at least 8 characters",
       "signUpFailed": "Sign up failed",
       "notYetVerified": "Email not yet verified, please check your inbox",
