@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "@fontsource-variable/noto-sans-sc";
 @import "./dashboard-panels.css";
 
 /* Explicitly scan the feedlog layer's source files for Tailwind v4 utility
@@ -53,11 +54,13 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --shadow-warm: 0 4px 20px rgba(196, 90, 70, 0.08);
-  --font-heading: 'Inter', sans-serif;
-  --font-body: 'Inter', sans-serif;
+  --font-sans: var(--feedback-font);
+  --font-heading: var(--feedback-font);
+  --font-body: var(--feedback-font);
 }
 
 :root {
+  --feedback-font: 'Noto Sans SC Variable', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
   --radius: 0.5rem;
   /* Status colors: derived from a single hex per status */
   --status-open: #9ca3af;

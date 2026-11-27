@@ -592,9 +592,9 @@ async function handleShare() {
             <span class="min-w-0 truncate">{{ post.sourceConversationTitle || $t('inbox.sourceConversation') }}</span>
           </NuxtLink>
         </div>
-        <!-- Admins never receive post-thread email, so the card would lie to them. -->
-        <PostSubscribeCard v-if="post.id && hasAccount && !isOrgManager && !isMerged" :post-id="post.id" :subscribed="post.subscribed ?? false" @update:subscribed="post.subscribed = $event" />
         <div class="pt-2 flex flex-col gap-2">
+          <!-- Admins never receive post-thread email. -->
+          <PostSubscribeCard v-if="post.id && hasAccount && !isOrgManager && !isMerged" :post-id="post.id" :subscribed="post.subscribed ?? false" @update:subscribed="post.subscribed = $event" />
           <Button variant="outline" class="text-primary" :disabled="isMerged" :class="isMerged ? 'opacity-50 cursor-not-allowed' : ''" @click="handleShare"><Icon name="lucide:share-2" size="18" /> {{ $t('post.detail.shareRequest') }}</Button>
         </div>
       </div>

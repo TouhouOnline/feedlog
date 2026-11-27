@@ -30,7 +30,7 @@ watch(open, (isOpen) => {
     <DialogContent
       :show-close-button="false"
       @open-auto-focus.prevent
-      class="!max-w-[1100px] h-[90vh] !p-0 !gap-0 overflow-hidden border-border bg-background !rounded-2xl flex flex-col"
+      class="!max-w-[1100px] h-[90vh] !p-0 !gap-0 overflow-hidden border-0 bg-background !rounded-2xl shadow-none outline-none flex flex-col"
     >
       <!-- Modal header -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-border bg-card shrink-0">

@@ -315,8 +315,6 @@
       "sendCustom": "Send customized email"
     },
     "subscribe": {
-      "title": "Subscribe to post",
-      "desc": "Get notified by email when there are changes.",
       "subscribe": "Subscribe",
       "unsubscribe": "Unsubscribe"
     }

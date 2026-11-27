@@ -315,8 +315,6 @@
       "sendCustom": "发送自定义邮件"
     },
     "subscribe": {
-      "title": "订阅这条反馈",
-      "desc": "有变更时通过邮件通知你。",
       "subscribe": "订阅",
       "unsubscribe": "取消订阅"
     }
