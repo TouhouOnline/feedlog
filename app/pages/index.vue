@@ -23,6 +23,11 @@ const boardStore = useBoardStore()
 const boards = ref<BoardItem[]>([])
 const totalPostCount = ref(0)
 const boardMap = computed(() => new Map(boards.value.map(board => [board.id, board.name])))
+const boardIcons = new Map([
+  ['功能建议', 'lucide:lightbulb'],
+  ['问题反馈', 'lucide:bug'],
+  ['其他', 'lucide:ellipsis'],
+])
 
 // Currently selected board and sort order
 const route = useRoute()
@@ -332,6 +337,7 @@ async function handleVote(post: PostListItem) {
             : 'bg-card text-muted-foreground border-border hover:border-primary hover:text-foreground'"
           @click="selectBoard(b.id)"
         >
+          <Icon :name="boardIcons.get(b.name) ?? 'lucide:folder'" size="14" aria-hidden="true" />
           {{ b.name }}
           <span class="text-xs opacity-70">{{ b.postCount ?? 0 }}</span>
         </button>
@@ -375,7 +381,7 @@ async function handleVote(post: PostListItem) {
           @click="selectBoard(b.id)"
         >
           <div class="flex items-center gap-3">
-            <Icon name="lucide:folder" size="18" />
+            <Icon :name="boardIcons.get(b.name) ?? 'lucide:folder'" size="18" aria-hidden="true" />
             <span>{{ b.name }}</span>
           </div>
           <span
@@ -482,6 +488,7 @@ async function handleVote(post: PostListItem) {
         <div class="flex-1 flex flex-col justify-center min-w-0 py-1">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1.5">
             <h3 class="font-heading text-lg font-bold leading-tight break-words">
+              <FeedbackBoardPrefix :name="p.boardId ? boardMap.get(p.boardId) : null" />
               {{ p.title }}
             </h3>
             <span
@@ -512,7 +519,6 @@ async function handleVote(post: PostListItem) {
               <span v-else class="truncate">{{ authorName(p.author) }}</span>
             </div>
             <time :datetime="p.createdAt">{{ timeAgo(p.createdAt) }}</time>
-            <span v-if="p.boardId && boardMap.get(p.boardId)">{{ boardMap.get(p.boardId) }}</span>
             <div v-if="p.commentCount" class="flex items-center gap-1.5">
               <Icon name="lucide:message-square" size="14" />
               <span>{{ $t('board.comments', { n: p.commentCount }) }}</span>

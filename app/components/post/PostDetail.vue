@@ -422,7 +422,10 @@ async function handleShare() {
             <template v-else>
               <div class="flex items-start gap-3 mb-3">
                 <div class="flex-1 min-w-0 flex items-center gap-2">
-                  <h2 class="font-heading text-2xl font-bold min-w-0 break-words">{{ post.title }}</h2>
+                  <h2 class="font-heading text-2xl font-bold min-w-0 break-words">
+                    <FeedbackBoardPrefix :name="boardName" />
+                    {{ post.title }}
+                  </h2>
                   <!-- <span v-if="mergedCount > 0" class="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground bg-secondary px-2 py-0.5 rounded-md shrink-0">
                     <Icon name="lucide:git-merge" size="12" /> {{ mergedCount }}
                   </span> -->
