@@ -17,7 +17,7 @@ const { boardMap } = storeToRefs(boardStore)
 <template>
   <div
     ref="cardEl"
-    class="group bg-card border border-border p-5 rounded-lg shadow-sm hover:shadow-warm transition-all cursor-pointer"
+    class="group bg-card border border-border p-5 rounded-lg transition-colors hover:border-muted-foreground/40 cursor-pointer"
     @click="$emit('click')"
   >
     <h4

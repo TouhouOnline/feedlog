@@ -17,10 +17,7 @@ function openPostDetail(item: PostListItem) {
   <div class="flex-1 flex flex-col min-w-0 max-h-[calc(100vh-5rem)] min-h-[500px]">
     <!-- Title area -->
     <div class="pb-3 md:pb-6">
-      <div class="flex items-baseline gap-3">
-        <h1 class="font-heading text-xl md:text-2xl font-bold shrink-0">{{ $t('roadmap.title') }}</h1>
-        <p class="text-sm text-muted-foreground truncate">{{ $t('roadmap.subtitle') }}</p>
-      </div>
+      <h1 class="font-heading text-xl md:text-2xl font-bold">{{ $t('roadmap.title') }}</h1>
     </div>
 
     <!-- Board area -->

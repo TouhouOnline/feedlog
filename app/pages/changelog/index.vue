@@ -41,16 +41,9 @@ function collapseDefaultForIndex(index: number) {
 <template>
   <div class="flex-1 flex flex-col min-w-0 max-w-3xl mx-auto w-full min-h-0">
     <div class="pb-3 sm:pb-4 md:pb-8">
-      <div class="flex flex-col gap-1.5 sm:gap-2 md:flex-row md:items-baseline md:justify-between md:gap-4">
-        <div class="min-w-0">
-          <h1 class="font-heading text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
-            {{ $t('changelog.title') }}
-          </h1>
-          <p class="text-xs sm:text-sm text-muted-foreground mt-1 max-w-xl leading-relaxed">
-            {{ $t('changelog.subtitle') }}
-          </p>
-        </div>
-      </div>
+      <h1 class="font-heading text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
+        {{ $t('changelog.title') }}
+      </h1>
     </div>
 
     <!-- Loading (only on initial SSR pending, not on client) -->
@@ -79,7 +72,7 @@ function collapseDefaultForIndex(index: number) {
       <div v-if="nextCursor" class="flex justify-center mt-3 sm:mt-2 mb-6 sm:mb-8 px-1">
         <button
           type="button"
-          class="w-full max-w-xs min-h-11 px-6 py-2.5 rounded-full border border-border text-sm font-heading font-semibold hover:border-primary hover:text-primary active:bg-secondary/50 transition-colors bg-card shadow-warm sm:min-h-0 sm:w-auto"
+          class="w-full max-w-xs min-h-11 px-6 py-2.5 rounded-full border border-border text-sm font-heading font-semibold hover:border-primary hover:text-primary active:bg-secondary/50 transition-colors bg-card sm:min-h-0 sm:w-auto"
           :disabled="loadingMore"
           @click="loadMore"
         >

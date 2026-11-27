@@ -459,17 +459,17 @@ async function handleVote(post: PostListItem) {
       <article
         v-for="p in posts"
         :key="p.id"
-        class="feedback-card flex items-stretch gap-4 bg-card border border-border rounded-lg p-4 cursor-pointer"
+        class="feedback-card flex items-stretch gap-4 bg-card border border-border rounded-lg p-4 cursor-pointer transition-colors hover:border-muted-foreground/40"
         data-fdl-action="feedback_open"
         data-fdl-source="board-list"
         @click="openPostDetail(p)"
       >
         <!-- Upvote button -->
         <button
-          class="upvote-btn w-[56px] h-[64px] shrink-0 rounded-md flex flex-col items-center justify-center gap-1 border focus:outline-none"
+          class="w-[56px] h-[64px] shrink-0 rounded-md flex flex-col items-center justify-center gap-1 border transition-colors focus:outline-none"
           :class="p.hasVoted
             ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-            : 'bg-background text-foreground border-border hover:border-primary hover:text-primary transition-colors'"
+            : 'bg-background text-foreground border-border hover:border-primary hover:text-primary'"
           data-fdl-action="feedback_vote"
           data-fdl-source="board-list"
           @click.stop="handleVote(p)"
@@ -485,7 +485,7 @@ async function handleVote(post: PostListItem) {
               {{ p.title }}
             </h3>
             <span
-              v-if="p.status && p.status !== 'open' && STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG]"
+              v-if="p.status && STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG]"
               class="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium"
               :style="{ color: `var(${STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG].cssVar})` }"
             >
@@ -527,7 +527,7 @@ async function handleVote(post: PostListItem) {
     <!-- Load More -->
     <div v-if="nextCursor" class="flex justify-center mt-6">
       <button
-        class="px-6 py-2.5 rounded-full border border-border text-sm font-heading font-semibold hover:border-primary hover:text-primary transition-colors bg-card shadow-warm disabled:opacity-50"
+        class="px-6 py-2.5 rounded-full border border-border text-sm font-heading font-semibold hover:border-primary hover:text-primary transition-colors bg-card disabled:opacity-50"
         :disabled="loadingMore"
         @click="loadMore"
       >
@@ -549,18 +549,6 @@ async function handleVote(post: PostListItem) {
 </template>
 
 <style scoped>
-.upvote-btn {
-  transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.feedback-card {
-  transition: box-shadow 0.2s ease;
-}
-
-.feedback-card:hover {
-  box-shadow: var(--shadow-warm);
-}
-
 nav::-webkit-scrollbar {
   display: none;
 }

@@ -61,7 +61,7 @@ function badgeClass(cat: string) {
     </div>
 
     <article class="flex-1 min-w-0 pb-6 sm:pb-10 md:pb-12" :class="{ 'pb-4 sm:pb-6': isLast }">
-      <div class="changelog-card bg-card border border-border rounded-md sm:rounded-lg overflow-hidden transition-shadow duration-200 hover:shadow-[var(--shadow-warm)] active:opacity-[0.99]">
+      <div class="changelog-card bg-card border border-border rounded-md sm:rounded-lg overflow-hidden transition-colors hover:border-muted-foreground/40">
         <!-- Mobile date -->
         <div class="sm:hidden px-3 pt-3 pb-1">
           <time class="inline-flex flex-wrap items-center gap-1.5 text-muted-foreground" :datetime="entry.publishedAt">
