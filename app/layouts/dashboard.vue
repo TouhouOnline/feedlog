@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { resolveAttachmentUrl } from '~/utils/attachment'
 
-const { signOut } = useAuth()
+const { site: accountSite, profileUrl, logout } = useTouhouAccount()
 const { data: session } = await useAuthSession()
 const localePath = useLocalePath()
 
@@ -26,6 +26,10 @@ const isSsoSession = computed(
   () => !!(session.value as { session?: { ssoOrgId?: string | null } } | null)?.session?.ssoOrgId,
 )
 function onChangePassword() {
+  if (accountSite) {
+    window.location.assign(profileUrl(user.value?.touhouUsername, '#security')!)
+    return
+  }
   if (isSsoSession.value) {
     openLoginModal(LOCAL_AUTH_REASON)
     return
@@ -33,6 +37,10 @@ function onChangePassword() {
   showChangePassword.value = true
 }
 function onEditProfile() {
+  if (accountSite) {
+    window.location.assign(profileUrl(user.value?.touhouUsername, '#edit')!)
+    return
+  }
   if (isSsoSession.value) {
     openLoginModal(LOCAL_AUTH_REASON)
     return
@@ -40,11 +48,7 @@ function onEditProfile() {
   showEditProfile.value = true
 }
 
-async function handleSignOut() {
-  await signOut()
-  session.value = null
-  navigateTo(localePath('/'))
-}
+const handleSignOut = () => logout(localePath('/'))
 
 const { mainNav, settingsNav, developerNav } = useDashboardNav()
 

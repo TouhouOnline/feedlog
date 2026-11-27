@@ -1,5 +1,6 @@
 import { createError, getRequestURL, setHeader, type H3Event } from 'h3'
 import { auth } from '../utils/better-auth'
+import { isTouhouMcpSession } from '../utils/sso'
 import { mcpConfig, mcpEnabled, requireMcpSameOrigin } from './config'
 import { eligibleOrganizations } from './grants'
 
@@ -9,7 +10,10 @@ export async function requireMcpSession(event: H3Event) {
   if (!['GET', 'HEAD'].includes(event.method)) requireMcpSameOrigin(event)
   const session = await auth.api.getSession({ headers: event.headers, query: { disableCookieCache: true } })
   if (!session) throw createError({ statusCode: 401, message: 'Authentication required' })
-  if ((session.session as { ssoOrgId?: string | null }).ssoOrgId || (session.user as { isAnonymous?: boolean; banned?: boolean }).isAnonymous || (session.user as { banned?: boolean }).banned) {
+  const orgId = (session.session as { ssoOrgId?: string | null }).ssoOrgId
+  const user = session.user as { touhouUsername?: string | null; isAnonymous?: boolean; banned?: boolean }
+  const external = orgId && (orgId !== event.context.orgId || !isTouhouMcpSession(orgId, user.touhouUsername))
+  if (external || user.isAnonymous || user.banned) {
     throw createError({ statusCode: 403, message: 'Sign in directly to manage application access', data: { code: 'LOCAL_AUTH_REQUIRED' } })
   }
   return session

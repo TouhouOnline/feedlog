@@ -20,6 +20,7 @@ const requestFetch = useRequestFetch()
 const origin = useRequestURL().origin
 const { data: session, refresh: refreshSession } = await useAuthSession()
 const { open: openLogin, isOpen: loginOpen } = useLoginModal()
+const { signOutEverywhere } = useTouhouAccount()
 const selected = ref<string[]>([])
 const busy = ref(false)
 const failure = ref('')
@@ -80,8 +81,7 @@ watch(() => session.value?.session.id, () => {
 async function switchAccount() {
   busy.value = true
   try {
-    const result = await useAuth().signOut()
-    if (result.error) throw result.error
+    await signOutEverywhere()
     switched.value = true
     selected.value = []
     await refreshSession()

@@ -225,6 +225,11 @@ export function buildAuthConfig(overrides: AuthConfigOverrides = {}): BetterAuth
   }
   return {
     database: drizzleAdapter(db, { provider: 'pg' }),
+    user: {
+      additionalFields: {
+        touhouUsername: { type: 'string', required: false, input: false, returned: true },
+      },
+    },
     emailAndPassword,
     ...(emailVerification && { emailVerification }),
     socialProviders: mergedSocial,

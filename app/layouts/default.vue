@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { resolveAttachmentUrl } from '~/utils/attachment'
 
-const { signOut } = useAuth()
+const { site: accountSite, profileUrl, logout } = useTouhouAccount()
 const { data: session } = await useAuthSession()
 const localePath = useLocalePath()
 
@@ -49,6 +49,10 @@ const showEditProfile = ref(false)
 // Kept visible and asking for a direct sign-in when used: hiding them reads as a
 // broken page to the people most likely to arrive this way.
 function onChangePassword() {
+  if (accountSite) {
+    window.location.assign(profileUrl(user.value?.touhouUsername, '#security')!)
+    return
+  }
   if (isSsoSession.value) {
     openLoginModal(LOCAL_AUTH_REASON)
     return
@@ -57,6 +61,10 @@ function onChangePassword() {
 }
 
 function onEditProfile() {
+  if (accountSite) {
+    window.location.assign(profileUrl(user.value?.touhouUsername, '#edit')!)
+    return
+  }
   if (isSsoSession.value) {
     openLoginModal(LOCAL_AUTH_REASON)
     return
@@ -74,10 +82,7 @@ const navItems = computed(() => [
     : []),
 ])
 
-async function handleSignOut() {
-  await signOut()
-  window.location.href = localePath('/')
-}
+const handleSignOut = () => logout(localePath('/'))
 
 // Mobile expandable nav
 const mobileNavOpen = ref(false)
@@ -162,7 +167,7 @@ watch(() => route.path, () => { mobileNavOpen.value = false })
               <DropdownMenuLabel class="font-normal">
                 <div class="flex flex-col space-y-1">
                   <p class="text-sm font-medium">{{ user.name }}</p>
-                  <p class="text-xs text-muted-foreground truncate">{{ user.email }}</p>
+                  <p class="text-xs text-muted-foreground truncate">{{ user.touhouUsername ? '@' + user.touhouUsername : user.email }}</p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />

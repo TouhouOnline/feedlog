@@ -6,6 +6,7 @@ import { jwt } from 'better-auth/plugins'
 import { and, eq, gt, like, sql } from 'drizzle-orm'
 import { db } from '../db'
 import { oauthConsent, verification } from '../db/schemas'
+import { isTouhouMcpSession } from '../utils/sso'
 import { MCP_SCOPES, type mcpConfig } from './config'
 import { activeGrant, eligibleOrganizations, grantOrganizations } from './grants'
 import { mcpRequestData, type McpAuthorizationRequest } from './authorization-request'
@@ -67,7 +68,8 @@ export function mcpAuthPlugins(config: ReturnType<typeof mcpConfig>) {
       postLogin: {
         page: '/mcp/consent',
         shouldRedirect: async ({ user, session }) => {
-          if (session.ssoOrgId || user.isAnonymous || user.banned || !(await eligibleOrganizations(user.id)).length) {
+          const external = session.ssoOrgId && !isTouhouMcpSession(session.ssoOrgId as string, user.touhouUsername as string | undefined)
+          if (external || user.isAnonymous || user.banned || !(await eligibleOrganizations(user.id)).length) {
             throw new APIError('FORBIDDEN', { message: 'Sign in directly as an organization member' })
           }
           return !await authorizedRequest(user.id, session.id)

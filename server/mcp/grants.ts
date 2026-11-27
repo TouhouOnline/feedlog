@@ -3,6 +3,7 @@ import { createError } from 'h3'
 import { db } from '../db'
 import { mcpAuditLog, mcpConsentOrganization, member, oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken, organization, user } from '../db/schemas'
 import { MCP_STAFF_ROLES } from './config'
+import { touhouSsoOrg } from '../utils/sso'
 
 export type McpDatabase = Pick<typeof db, 'select' | 'insert' | 'update' | 'delete' | 'execute'>
 export type McpGrant = typeof oauthConsent.$inferSelect
@@ -17,10 +18,12 @@ export async function lockMcpGrant(database: McpDatabase, userId: string, client
 }
 
 export async function eligibleOrganizations(userId: string, database: McpDatabase = db, lock = false) {
+  const touhouOrgId = touhouSsoOrg()
   const query = database.select({ id: organization.id, name: organization.name, slug: organization.slug, role: member.role, memberId: member.id })
     .from(member).innerJoin(organization, eq(organization.id, member.organizationId))
     .innerJoin(user, eq(user.id, member.userId))
-    .where(and(eq(member.userId, userId), inArray(member.role, MCP_STAFF_ROLES), sql`${user.isAnonymous} IS NOT TRUE`, sql`${user.banned} IS NOT TRUE`))
+    .where(and(eq(member.userId, userId), inArray(member.role, MCP_STAFF_ROLES), sql`${user.isAnonymous} IS NOT TRUE`, sql`${user.banned} IS NOT TRUE`,
+      touhouOrgId ? eq(member.organizationId, touhouOrgId) : undefined))
     .orderBy(organization.name, organization.id)
   return lock ? query.for('share', { of: member }) : query
 }
@@ -35,11 +38,13 @@ export async function activeGrant(id: string, database: McpDatabase = db, lock =
 }
 
 export async function grantOrganizations(consentId: string, userId: string, database: McpDatabase = db) {
+  const touhouOrgId = touhouSsoOrg()
   return database.select({ id: organization.id, name: organization.name, slug: organization.slug, role: member.role, memberId: member.id })
     .from(mcpConsentOrganization)
     .innerJoin(member, and(eq(member.id, mcpConsentOrganization.memberId), eq(member.organizationId, mcpConsentOrganization.organizationId), eq(member.userId, userId)))
     .innerJoin(organization, eq(organization.id, member.organizationId))
-    .where(and(eq(mcpConsentOrganization.consentId, consentId), inArray(member.role, MCP_STAFF_ROLES)))
+    .where(and(eq(mcpConsentOrganization.consentId, consentId), inArray(member.role, MCP_STAFF_ROLES),
+      touhouOrgId ? eq(member.organizationId, touhouOrgId) : undefined))
     .orderBy(organization.name, organization.id)
 }
 

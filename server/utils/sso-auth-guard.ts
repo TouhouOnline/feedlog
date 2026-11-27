@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { isTouhouMcpSession } from './sso'
 
 // better-auth's own endpoints bypass the requireOrg* helpers — the organization
 // plugin reads permission off the member table, the admin plugin off user.role —
@@ -102,6 +103,7 @@ export async function guardSsoAuthRequest(event: H3Event, request: Request): Pro
 
   const session = await auth.api.getSession({ headers: event.headers })
   const ssoOrgId = (session?.session as { ssoOrgId?: string | null } | undefined)?.ssoOrgId
+  const username = (session?.user as { touhouUsername?: string | null } | undefined)?.touhouUsername
   const isGuest = !!(session?.user as { isAnonymous?: boolean | null } | undefined)?.isAnonymous
   if (!ssoOrgId && !isGuest) return false
 
@@ -119,6 +121,8 @@ export async function guardSsoAuthRequest(event: H3Event, request: Request): Pro
   }
 
   // The admin plugin judges by user.role, which has no notion of the current org.
+  if (isOAuthProvider && rest.split('?')[0] === 'oauth2/authorize'
+    && ssoOrgId === event.context.orgId && isTouhouMcpSession(ssoOrgId, username)) return false
   if (isAdmin || isGlobalIdentity || isOAuthProvider) throw localAuthRequired()
 
   const endpoint = rest.slice('organization/'.length).split(/[?/]/)[0] ?? ''

@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { organizationSso } from '#layers/feedlog/server/db/schemas'
+import { touhouSsoOrg } from '../../utils/sso'
 
 // GET /api/sso/jwt — third-party product SSO entry (JWT handoff).
 //
@@ -38,7 +39,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const identity = await verifySsoJwt(token, secrets.map(s => s.secret))
-    const userId = await findOrCreateSsoUser(db, identity)
+    const userId = await findOrCreateSsoUser(db, identity, orgId === touhouSsoOrg())
 
     // Mint the session and mark it with ssoOrgId. createSession persists the
     // override field because ssoOrgId carries no defaultValue (so the framework's

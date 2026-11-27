@@ -12,6 +12,7 @@ interface AuthSession {
     email: string
     image: string | null
     role: string | null
+    touhouUsername?: string | null
   }
   session: {
     id: string

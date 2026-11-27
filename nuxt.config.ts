@@ -221,6 +221,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       uploadPrefix: process.env.NUXT_PUBLIC_UPLOAD_PREFIX || 'uploads',
+      touhouAccountSite: '',
     },
   },
 })

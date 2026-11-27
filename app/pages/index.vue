@@ -14,6 +14,8 @@ const canEditPortal = computed(() => !!session.value?.user && !!orgCtx.value.rol
 const loginModal = useLoginModal()
 const { mayAct, ensureIdentity } = useGuestSession()
 const timeAgo = useTimeAgo()
+const { authorName } = useAuthorDisplay()
+const { site: accountSite, profileUrl } = useTouhouAccount()
 
 // Board store
 const boardStore = useBoardStore()
@@ -419,32 +421,18 @@ async function handleVote(post: PostListItem) {
 
         <!-- Card content -->
         <div class="flex-1 flex flex-col justify-center min-w-0 py-1">
-          <!-- Status badge + Board -->
-          <div class="flex items-center gap-2 mb-1">
-            <span
-              v-if="p.status && p.status !== 'open' && STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG]"
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border"
-              :style="{
-                color: `var(${STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG].cssVar})`,
-                backgroundColor: `var(${STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG].cssVar}-bg)`,
-                borderColor: `var(${STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG].cssVar}-border)`,
-              }"
-            >
-              {{ $t(statusLabelKey(p.status)) }}
-            </span>
-            <span v-if="p.boardId && boardMap.get(p.boardId)" class="text-xs font-medium text-muted-foreground">
-              {{ p.status && p.status !== 'open' ? '•' : '' }} {{ boardMap.get(p.boardId) }}
-            </span>
-          </div>
-
-          <!-- Title -->
-          <div class="flex items-center gap-2 mb-1.5">
-            <h3 class="font-heading text-lg font-bold leading-tight truncate">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1.5">
+            <h3 class="font-heading text-lg font-bold leading-tight break-words">
               {{ p.title }}
             </h3>
-            <!-- <span v-if="p.mergedCount > 0" class="inline-flex items-center gap-0.5 text-[10px] font-bold text-muted-foreground bg-secondary px-1.5 py-0.5 rounded shrink-0">
-              <Icon name="lucide:git-merge" size="10" /> {{ p.mergedCount }}
-            </span> -->
+            <span
+              v-if="p.status && p.status !== 'open' && STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG]"
+              class="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium"
+              :style="{ color: `var(${STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG].cssVar})` }"
+            >
+              <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
+              {{ $t(statusLabelKey(p.status)) }}
+            </span>
           </div>
 
           <!-- Excerpt -->
@@ -453,17 +441,22 @@ async function handleVote(post: PostListItem) {
           </p>
 
           <!-- Bottom meta -->
-          <div class="flex items-center gap-4 mt-3 text-xs text-muted-foreground font-medium">
-            <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-muted-foreground font-medium">
+            <div class="flex min-w-0 items-center gap-1.5">
+              <UserAvatar :author="p.author" :size="5" />
+              <a
+                v-if="accountSite && p.author.touhouUsername"
+                :href="profileUrl(p.author.touhouUsername)"
+                class="truncate hover:text-foreground hover:underline"
+                @click.stop
+              >@{{ p.author.touhouUsername }}</a>
+              <span v-else class="truncate">{{ authorName(p.author) }}</span>
+            </div>
+            <time :datetime="p.createdAt">{{ timeAgo(p.createdAt) }}</time>
+            <span v-if="p.boardId && boardMap.get(p.boardId)">{{ boardMap.get(p.boardId) }}</span>
+            <div v-if="p.commentCount" class="flex items-center gap-1.5">
               <Icon name="lucide:message-square" size="14" />
               <span>{{ $t('board.comments', { n: p.commentCount }) }}</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <UserAvatar :author="p.author" :size="5" />
-              <div class="flex items-center gap-1.5">
-                <Icon name="lucide:clock" size="14" />
-                <span>{{ timeAgo(p.createdAt) }}</span>
-              </div>
             </div>
           </div>
         </div>
