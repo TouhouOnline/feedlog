@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { post, postEmbedding, postSearch } from '#layers/feedlog/server/db/schemas'
+import { EMBEDDING_MODEL } from '../../../utils/embedding'
 
 // POST /api/admin/debug/fix-embedding — Backfill post_search and post_embedding
 // Owner-only debug tool (gated on feedlog:moderate).
@@ -60,7 +61,7 @@ export default defineEventHandler(async (event) => {
         .where(eq(postEmbedding.postId, p.id))
         .limit(1)
 
-      if (existing && existing.contentHash === hash && existing.model === 'text-embedding-3-large') {
+      if (existing && existing.contentHash === hash && existing.model === EMBEDDING_MODEL) {
         embeddingSkipped++
         continue
       }

@@ -1,7 +1,7 @@
 import { eq, and } from 'drizzle-orm'
 import { postEmbedding } from '#layers/feedlog/server/db/schemas'
 
-const EMBEDDING_MODEL = 'text-embedding-3-large'
+export const EMBEDDING_MODEL = process.env.FEEDBACK_EMBEDDING_MODEL?.trim() || 'text-embedding-3-large'
 const EMBEDDING_DIMENSIONS = 768
 
 export function isEmbeddingEnabled(): boolean {
@@ -34,7 +34,9 @@ export async function generateEmbedding(text: string, timeoutMs?: number): Promi
 
   const data = await response.json() as { data: { embedding: number[] }[] }
   const embedding = data.data[0]?.embedding
-  if (!embedding?.length) throw new Error('Empty embedding response')
+  if (embedding?.length !== EMBEDDING_DIMENSIONS) {
+    throw new Error(`Expected a ${EMBEDDING_DIMENSIONS}-dimensional embedding from ${EMBEDDING_MODEL}`)
+  }
   return embedding
 }
 
