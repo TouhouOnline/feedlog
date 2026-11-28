@@ -1,18 +1,17 @@
 import { z } from 'zod/v4'
+import { createPostSchema } from '#layers/feedlog/shared/schemas/post'
+import { touhouSsoOrg } from '../../utils/sso'
 
 const schema = z.object({
-  title: z.string().trim().min(1),
-  content: z.string().trim().optional(),
+  title: createPostSchema.shape.title,
+  content: z.string().trim().pipe(createPostSchema.shape.content.or(z.literal(''))).optional(),
   limit: z.number().int().min(1).max(20).optional(),
 })
 
 // POST /api/posts/similar — Search similar posts by input text (for submit modal + merge dialog)
 //
-// Session optional, like every other read of this content: the submit modal
-// searches while the reporter types, and a guest identity is only minted once
-// they press submit — so this runs with nobody attached for the whole time the
-// form is being filled in. It returns the same posts the public list already
-// serves; the session only decides whether hasVoted can be filled in.
+// The public search results are available without a session. Touhou Online
+// requires an account to submit, so only its signed-in users trigger embeddings.
 export default defineEventHandler(async (event) => {
   const session = await getUserSession(event)
   const orgId = event.context.orgId!
@@ -22,8 +21,10 @@ export default defineEventHandler(async (event) => {
     ? body.title + '\n' + body.content
     : body.title
 
-  const userId = session?.user.id
-  const limit = body.limit ?? 3
-  const data = await searchSimilarByText(text, { orgId, limit, userId })
+  const touhouPortal = orgId === touhouSsoOrg()
+  const options = { orgId, limit: body.limit ?? 3, userId: session?.user.id }
+  const data = touhouPortal && (!session?.user || session.user.isAnonymous)
+    ? await searchSimilarByTrgm(stripMarkdown(text), options)
+    : await searchSimilarByText(text, { ...options, embeddingTimeoutMs: touhouPortal ? 5000 : undefined })
   return { data }
 })
