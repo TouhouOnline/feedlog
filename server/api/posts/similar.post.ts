@@ -1,5 +1,6 @@
 import { z } from 'zod/v4'
 import { createPostSchema } from '#layers/feedlog/shared/schemas/post'
+import { isGuestSession } from '../../utils/guest'
 import { touhouSsoOrg } from '../../utils/sso'
 
 const schema = z.object({
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
 
   const touhouPortal = orgId === touhouSsoOrg()
   const options = { orgId, limit: body.limit ?? 3, userId: session?.user.id }
-  const data = touhouPortal && (!session?.user || session.user.isAnonymous)
+  const data = touhouPortal && (!session || isGuestSession(session))
     ? await searchSimilarByTrgm(stripMarkdown(text), options)
     : await searchSimilarByText(text, { ...options, embeddingTimeoutMs: touhouPortal ? 5000 : undefined })
   return { data }
