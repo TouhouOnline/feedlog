@@ -29,7 +29,8 @@
     "open": "开放",
     "planned": "计划中",
     "in_progress": "进行中",
-    "done": "已完成"
+    "done": "已完成",
+    "closed": "已关闭"
   },
   "time": {
     "justNow": "刚刚",
@@ -235,6 +236,7 @@
       "editPlaceholder": "编辑你的反馈……",
       "saving": "保存中……",
       "saveChanges": "保存修改",
+      "closePost": "关闭反馈",
       "deleteTitle": "删除这条反馈?",
       "deleteDescription": "此操作无法撤销,将永久删除该反馈及其所有评论。",
       "linkCopied": "链接已复制到剪贴板",

@@ -36,6 +36,9 @@ jobs:
       - name: Test widget framing policy
         run: node --import tsx --test tests/widget-framing.test.ts
 
+      - name: Test feedback close permissions
+        run: pnpm exec tsx --tsconfig .nuxt/tsconfig.server.json --experimental-test-module-mocks --test tests/feedback-close.test.ts
+
       - name: Build (Node server)
         run: pnpm build
 

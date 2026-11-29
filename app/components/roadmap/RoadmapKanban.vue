@@ -455,7 +455,7 @@ function removeItem(postId: string) {
       :key="col.id"
       :ref="(el) => setColumnRef(col.id, el)"
       :data-status="col.id"
-      class="flex-1 flex flex-col min-w-[260px] md:min-w-0 kanban-column transition-all duration-200"
+      class="flex-1 flex flex-col min-w-[260px] md:min-w-[240px] kanban-column transition-all duration-200"
       :class="{
         'ring-2 ring-primary/50': dropTargetStatus === col.id,
       }"

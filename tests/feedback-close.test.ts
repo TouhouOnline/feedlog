@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict'
+import { readdir, readFile } from 'node:fs/promises'
+import { mock, test } from 'node:test'
+import { PGlite } from '@electric-sql/pglite'
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
+import { vector } from '@electric-sql/pglite/vector'
+import { drizzle } from 'drizzle-orm/pglite'
+import { comment, post, vote } from '../server/db/schemas'
+import type { ContentContext } from '../server/services/content-context'
+import { updateOwnPostSchema } from '../shared/schemas/post'
+import { statusFilterToStatuses } from '../shared/types/post'
+
+// The service gets its database from the transaction context in this test.
+mock.module('../server/db/index.ts', { namedExports: { db: {} } })
+const { feedbackRecord, updateFeedback } = await import('../server/services/feedback')
+const { getFeedbackDetail, getRoadmap, listPublicFeedback } = await import('../server/services/feedback-web-queries')
+
+test('public edits accept closing but not other status changes or board changes', () => {
+  assert.deepEqual(updateOwnPostSchema.parse({ status: 'closed', boardId: null }), { status: 'closed' })
+  for (const status of ['open', 'planned', 'in_progress', 'done']) {
+    assert.equal(updateOwnPostSchema.safeParse({ status }).success, false)
+  }
+})
+
+test('closing feedback is scoped to its author or a moderator and preserves the thread', async (t) => {
+  const pg = new PGlite({ extensions: { vector, pg_trgm } })
+  t.after(() => pg.close())
+  const migrations = new URL('../server/db/migrations/', import.meta.url)
+  for (const name of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
+    await pg.exec(await readFile(new URL(name, migrations), 'utf8'))
+  }
+
+  const db = drizzle(pg)
+  const orgId = 'default-org'
+  const [report, completed, merged] = await db.insert(post).values([
+    { orgId, authorId: 'author', slug: 'close-test', title: 'Close test', content: 'Original report', status: 'planned', voteCount: 1, commentCount: 1 },
+    { orgId, authorId: 'author', slug: 'completed-test', title: 'Completed test', content: 'Completed report', status: 'done' },
+    { orgId, authorId: 'author', slug: 'merged-test', title: 'Merged test', content: 'Merged report' },
+  ]).returning()
+  assert.ok(report && completed && merged)
+  await pg.query('UPDATE post SET merged_to = $1 WHERE id = $2', [report.id, merged.id])
+  await db.insert(comment).values({ postId: report.id, authorId: 'reader', content: 'Still here' })
+  await db.insert(vote).values({ postId: report.id, userId: 'reader' })
+
+  const reader = { db: db as unknown as ContentContext['db'], orgId }
+  function patch(id: string, input: Parameters<typeof updateFeedback>[2], userId = 'author', role: string | null = null, activeOrg = orgId) {
+    return db.transaction(tx => updateFeedback({
+      ...reader, db: tx as unknown as ContentContext['db'], orgId: activeOrg, userId, role,
+      origin: 'http://localhost', event: {} as ContentContext['event'], afterCommit: [],
+    }, id, input))
+  }
+
+  await assert.rejects(patch(report.id, { status: 'closed' }, 'reader', 'contributor'), { statusCode: 403 })
+  await assert.rejects(patch(report.id, { status: 'closed' }, 'moderator', 'manager', 'other-org'), { statusCode: 404 })
+  await assert.rejects(patch(report.id, { status: 'done' }), { statusCode: 403 })
+  await assert.rejects(patch(report.id, { status: 'closed', boardId: null }), { statusCode: 403 })
+  await assert.rejects(patch(completed.id, { status: 'closed' }), { statusCode: 403 })
+  await assert.rejects(patch(merged.id, { status: 'closed' }), { statusCode: 400 })
+  assert.equal((await feedbackRecord(reader, report.id)).status, 'planned')
+  assert.equal((await getFeedbackDetail(reader, report.slug, undefined, null)).hasOtherMergedAuthors, false)
+  const beforeClose = await getRoadmap(reader)
+  assert.equal(beforeClose.closed.total, 0)
+  assert.deepEqual(beforeClose.planned.data.map(item => item.id), [report.id])
+
+  const closed = await patch(report.id, updateOwnPostSchema.parse({ status: 'closed' }))
+  assert.equal(closed.status, 'closed')
+  assert.equal(closed.slug, report.slug)
+  assert.equal(closed.content, report.content)
+  assert.equal(closed.voteCount, 1)
+  assert.equal(closed.commentCount, 1)
+  assert.equal((await getFeedbackDetail(reader, report.slug, undefined, null)).status, 'closed')
+  assert.equal((await db.select().from(comment)).find(c => c.postId === report.id)?.content, 'Still here')
+  assert.equal((await db.select().from(vote)).find(v => v.postId === report.id)?.userId, 'reader')
+
+  const listing = { sort: 'recent', order: 'desc', pageSize: 20 }
+  const active = await listPublicFeedback(reader, { ...listing, status: statusFilterToStatuses('active')! })
+  assert.ok(active.data.every(item => item.id !== report.id && item.id !== completed.id))
+  const closedOnly = await listPublicFeedback(reader, { ...listing, status: statusFilterToStatuses('closed')! })
+  assert.deepEqual(closedOnly.data.map(item => item.id), [report.id])
+
+  const roadmap = await getRoadmap(reader)
+  assert.deepEqual(roadmap.closed.data.map(item => item.id), [report.id])
+  assert.equal(roadmap.closed.total, 1)
+  assert.equal(roadmap.planned.total, 0)
+  assert.deepEqual(roadmap.done.data.map(item => item.id), [completed.id])
+
+  await assert.rejects(patch(report.id, { status: 'open' }), { statusCode: 403 })
+  assert.equal((await patch(report.id, { status: 'open' }, 'moderator', 'manager')).status, 'open')
+  assert.equal((await getRoadmap(reader)).closed.total, 0)
+
+  // The immediate child belongs to the same author; another author is deeper in the merge tree.
+  await db.insert(post).values({
+    orgId, authorId: 'reader', slug: 'nested-merged-test', title: 'Nested feedback', content: 'Another author', mergedTo: merged.id,
+  })
+  assert.equal((await getFeedbackDetail(reader, report.slug, undefined, null)).hasOtherMergedAuthors, true)
+  await assert.rejects(patch(report.id, { status: 'closed' }), { statusCode: 403 })
+  assert.equal((await feedbackRecord(reader, report.id)).status, 'open')
+  assert.equal((await patch(report.id, { status: 'closed' }, 'moderator', 'manager')).status, 'closed')
+})

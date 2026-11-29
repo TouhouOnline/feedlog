@@ -1,5 +1,5 @@
 import { timestampCursorKey } from './query-pagination'
-import { feedbackSummaryFields } from './feedback-queries'
+import { feedbackSummaryFields, hasOtherMergedAuthors } from './feedback-queries'
 import { postFilterConditions, type PostFilter } from '../utils/postFilterConditions'
 import { eq, and, desc, asc, sql, inArray } from 'drizzle-orm'
 import { post, user, vote, conversation } from '../db/schemas'
@@ -7,6 +7,7 @@ import type { ContentReader } from './content-context'
 import { z } from 'zod'
 import { encodeWebCursor, decodeWebCursor } from './web-pagination'
 import { createError } from 'h3'
+import { ROADMAP_STATUSES, type RoadmapStatus } from '../../shared/types/post'
 
 export async function listPublicFeedback(context: ContentReader, input: { boardId?: string; status?: string[]; sort: string; order: string; cursor?: string; pageSize: number }, viewerId?: string) {
   const { db, orgId } = context
@@ -134,6 +135,8 @@ export async function getFeedbackDetail(context: ContentReader, slug: string, vi
     throw createError({ statusCode: 404, message: 'Post not found' })
   }
 
+  const mergesOtherAuthors = row.mergedCount > 0 && await hasOtherMergedAuthors(context, row.id, row.authorId)
+
   // hasVoted: for canonical posts, check across merge family tree
   let hasVoted = false
   if (viewerId) {
@@ -215,6 +218,7 @@ export async function getFeedbackDetail(context: ContentReader, slug: string, vi
     boardId: row.boardId,
     voteCount: row.voteCount,
     commentCount: row.commentCount,
+    hasOtherMergedAuthors: mergesOtherAuthors,
     mergedTo: row.mergedTo,
     mergedCount: row.mergedCount,
     hasVoted,
@@ -299,7 +303,6 @@ export async function listManagementFeedback(context: ContentReader, input: { fi
   }
 }
 
-const ROADMAP_STATUSES = ['planned', 'in_progress', 'done'] as const
 const PAGE_SIZE = 10
 
 interface RoadmapColumn {
@@ -308,7 +311,7 @@ interface RoadmapColumn {
   nextCursor: string | null
 }
 
-type RoadmapResponse = Record<typeof ROADMAP_STATUSES[number], RoadmapColumn>
+type RoadmapResponse = Record<RoadmapStatus, RoadmapColumn>
 
 
 export async function getRoadmap(context: ContentReader, boardId?: string, viewerId?: string) {
@@ -316,7 +319,7 @@ export async function getRoadmap(context: ContentReader, boardId?: string, viewe
   // Build board filter condition
   const boardCondition = boardId ? eq(post.boardId, boardId) : undefined
 
-  // Query 1: UNION ALL — top 20 per status by votes
+  // Fetch the newest page per status.
   const statusQueries = ROADMAP_STATUSES.map(status => {
     const conditions = postFilterConditions({ orgId, status: [status] })
     if (boardCondition) conditions.push(boardCondition)

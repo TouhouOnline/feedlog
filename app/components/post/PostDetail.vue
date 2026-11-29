@@ -138,16 +138,30 @@ async function handleDeletePost() {
   }
 }
 
-// ---- Admin sidebar actions ----
-// Status changes apply immediately and silently; this prompt (when set to the
-// new status) then asks whether to mail the subscribers.
-const notifyStatus = ref<string | null>(null)
+const canClosePost = computed(() => {
+  const current = post.value
+  return !!current && !current.mergedTo && current.status !== 'closed'
+    && (isOrgManager.value || (isPostAuthor.value && current.status !== 'done' && current.hasOtherMergedAuthors === false))
+})
+const statusSaving = ref(false)
+const notifyStatus = ref<PostStatus | null>(null)
 
-async function handleStatusChange(status: string) {
-  if (!post.value || !isOrgManager.value || post.value.status === status) return
-  await store.updatePost(props.slug, { status }, true)
-  emit('updated', { id: post.value.id, slug: post.value.slug, status })
-  notifyStatus.value = status
+async function handleStatusChange(status: PostStatus) {
+  const current = post.value
+  const isModerator = isOrgManager.value
+  if (!current || current.status === status || statusSaving.value) return
+  if (status === 'closed' ? !canClosePost.value : !isModerator) return
+
+  statusSaving.value = true
+  try {
+    await store.updatePost(props.slug, { status }, isModerator)
+    emit('updated', { id: current.id, slug: current.slug, status })
+    if (isModerator) notifyStatus.value = status
+  } catch (error: unknown) {
+    toast.error((error as { data?: { message?: string } }).data?.message || t('post.detail.errors.saveFailed'))
+  } finally {
+    statusSaving.value = false
+  }
 }
 
 async function sendStatusNotification(note: string) {
@@ -449,6 +463,7 @@ async function handleShare() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" class="min-w-[120px]">
                       <DropdownMenuItem v-if="canEditPost" class="text-xs font-bold gap-2" @click="startEditPost"><Icon name="lucide:pencil" size="14" /> {{ $t('common.edit') }}</DropdownMenuItem>
+                      <DropdownMenuItem v-if="canClosePost" :disabled="statusSaving" class="text-xs font-bold gap-2" @click="handleStatusChange('closed')"><Icon name="lucide:circle-x" size="14" /> {{ $t('post.detail.closePost') }}</DropdownMenuItem>
                       <DropdownMenuItem v-if="canDeletePost" class="text-xs font-bold gap-2 text-destructive" @click="handleDeletePost"><Icon name="lucide:trash-2" size="14" /> {{ $t('common.delete') }}</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -534,7 +549,7 @@ async function handleShare() {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" class="min-w-[160px]">
-              <DropdownMenuItem v-for="opt in STATUS_OPTIONS" :key="opt.value" class="text-xs font-medium gap-2" :class="post.status === opt.value ? 'font-bold' : ''" @click="handleStatusChange(opt.value)">
+              <DropdownMenuItem v-for="opt in STATUS_OPTIONS" :key="opt.value" :disabled="statusSaving" class="text-xs font-medium gap-2" :class="post.status === opt.value ? 'font-bold' : ''" @click="handleStatusChange(opt.value)">
                 <span class="w-4 shrink-0 flex items-center justify-center"><Icon v-if="post.status === opt.value" name="lucide:check" size="12" /></span>
                 <div class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: `var(${opt.cssVar})` }"></div> {{ $t(statusLabelKey(opt.value)) }}
               </DropdownMenuItem>

@@ -29,7 +29,8 @@
     "open": "Open",
     "planned": "Planned",
     "in_progress": "In Progress",
-    "done": "Completed"
+    "done": "Completed",
+    "closed": "Closed"
   },
   "time": {
     "justNow": "just now",
@@ -235,6 +236,7 @@
       "editPlaceholder": "Edit your post...",
       "saving": "Saving...",
       "saveChanges": "Save Changes",
+      "closePost": "Close feedback",
       "deleteTitle": "Delete this post?",
       "deleteDescription": "This action cannot be undone. This will permanently delete the post and all its comments.",
       "linkCopied": "Link copied to clipboard",

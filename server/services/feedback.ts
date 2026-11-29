@@ -5,6 +5,7 @@ import { board, comment, commentLike, conversation, message, post, postSearch, p
 import { createPostSchema, updatePostSchema } from '../../shared/schemas/post'
 import { createPostRecord } from '../utils/post-create'
 import { contentError, isModerator, requireModerator, type ContentReader, type ContentContext } from './content-context'
+import { hasOtherMergedAuthors } from './feedback-queries'
 
 export async function feedbackRecord(context: ContentReader, id: string) {
   const [record] = await context.db.select().from(post).where(and(eq(post.id, id), eq(post.orgId, context.orgId)))
@@ -32,7 +33,13 @@ export async function updateFeedback(context: ContentContext, id: string, body: 
   if (!Object.values(input).some(value => value !== undefined)) throw contentError(400, 'No fields to update')
   await lockFeedback(context)
   const existing = await feedbackRecord(context, id)
-  if (existing.authorId !== context.userId || input.status !== undefined || input.boardId !== undefined) requireModerator(context)
+  const closing = input.status === 'closed'
+  const canAuthorSetStatus = input.status === undefined || (closing && existing.status !== 'done')
+  if (existing.authorId !== context.userId || !canAuthorSetStatus || input.boardId !== undefined) requireModerator(context)
+  if (closing && existing.mergedTo) throw contentError(400, 'Cannot close merged feedback')
+  if (closing && !isModerator(context) && await hasOtherMergedAuthors(context, id, existing.authorId)) {
+    throw contentError(403, 'Only moderators can close feedback merged with feedback from another author')
+  }
   await assertBoard(context, input.boardId)
   const title = input.title ?? existing.title
   const content = input.content ?? existing.content

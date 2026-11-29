@@ -3,8 +3,7 @@
 // reads as one of that pair — same height, same 12px radius as .fl-toolbtn.
 const filter = defineModel<BoardStatusFilter>({ default: 'active' })
 
-// 'active' and 'all' are views rather than statuses, so they lead; the four real
-// statuses follow the separator in roadmap order.
+// 'active' and 'all' are views rather than statuses, so they lead.
 const VIEWS: BoardStatusFilter[] = ['active', 'all']
 
 function labelKey(value: BoardStatusFilter): string {

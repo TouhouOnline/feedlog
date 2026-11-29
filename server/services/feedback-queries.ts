@@ -10,6 +10,21 @@ export const feedbackSummaryFields = {
   voteCount: post.voteCount, commentCount: post.commentCount, mergedTo: post.mergedTo,
   createdAt: post.createdAt, updatedAt: post.updatedAt,
 }
+
+export async function hasOtherMergedAuthors({ db, orgId }: ContentReader, id: string, authorId: string) {
+  const [record] = await db.select({ id: post.id }).from(post).where(and(eq(post.id, id), eq(post.orgId, orgId), sql`
+    EXISTS (
+      WITH RECURSIVE descendants AS (
+        SELECT id, author_id FROM post WHERE org_id = ${orgId} AND merged_to = ${id}
+        UNION ALL
+        SELECT child.id, child.author_id FROM post child JOIN descendants parent ON child.merged_to = parent.id
+        WHERE child.org_id = ${orgId}
+      )
+      SELECT 1 FROM descendants WHERE author_id <> ${authorId}
+    )`))
+  return !!record
+}
+
 export interface FeedbackListInput extends CursorPageInput {
   query?: string; boardId?: string | null; status?: string; includeMerged?: boolean
   createdFrom?: string; createdTo?: string; updatedFrom?: string; updatedTo?: string

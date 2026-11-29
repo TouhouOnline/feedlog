@@ -1,10 +1,8 @@
 // Post status enum
-export const POST_STATUSES = ['open', 'planned', 'in_progress', 'done'] as const
+export const POST_STATUSES = ['open', 'planned', 'in_progress', 'done', 'closed'] as const
 export type PostStatus = typeof POST_STATUSES[number]
 
-// The board's default view: work that is still live. 'done' is the only status
-// a visitor has to ask for explicitly, because a finished card answers nothing
-// they came to the board for.
+// The board's default view excludes completed and closed feedback.
 export const ACTIVE_STATUSES = ['open', 'planned', 'in_progress'] as const
 
 /** What the board's status control can be set to. */
@@ -30,8 +28,8 @@ export function parseStatusParam(raw: unknown): PostStatus[] {
     .filter((s): s is PostStatus => (POST_STATUSES as readonly string[]).includes(s))
 }
 
-// Roadmap only shows these three statuses (excludes 'open')
-export const ROADMAP_STATUSES = ['planned', 'in_progress', 'done'] as const
+// The roadmap shows closed feedback separately from completed work.
+export const ROADMAP_STATUSES = ['planned', 'in_progress', 'done', 'closed'] as const
 export type RoadmapStatus = typeof ROADMAP_STATUSES[number]
 
 // Centralized status configuration
@@ -48,6 +46,7 @@ export const STATUS_CONFIG: Record<PostStatus, StatusConfig> = {
   planned: { label: 'Planned', color: '#3b82f6', cssVar: '--status-planned' },
   in_progress: { label: 'In Progress', color: '#f59e0b', cssVar: '--status-in-progress' },
   done: { label: 'Completed', color: '#22c55e', cssVar: '--status-done' },
+  closed: { label: 'Closed', color: '#64748b', cssVar: '--status-closed' },
 }
 
 /** Status options as array (useful for dropdowns / selectors) */
@@ -104,6 +103,7 @@ export interface PostDetail {
   mergedCount: number
   mergedTo: string | null
   hasVoted: boolean
+  hasOtherMergedAuthors?: boolean
   subscribed?: boolean
   author: PostAuthor
   createdAt: string

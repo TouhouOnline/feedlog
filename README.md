@@ -219,7 +219,7 @@ Once everything works as expected, make the Widget available to your customers.
 | Inbox | Manage Widget conversations, human handoffs, and reply email notifications in one place. |
 | Feedback Boards | Organize bug reports, feature requests, and improvements with posts, voting, comments, and status workflows. |
 | Similar Feedback Detection | Find related feedback and merge duplicate requests before they become fragmented. |
-| Roadmap | Share planned, in-progress, and completed work through a public roadmap. |
+| Roadmap | Share planned, in-progress, and completed work, with closed feedback shown separately. |
 | Changelog | Publish product updates and draft release notes with AI from your update notes and related feedback. |
 | Human Support Guidance | Configure support emails and rules for billing, account, privacy, and other requests that require human help. |
 | Authentication and SSO | Support email/password, Google, GitHub, guest access, and existing product accounts. |
