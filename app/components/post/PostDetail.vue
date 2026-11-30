@@ -141,7 +141,8 @@ async function handleDeletePost() {
 const canClosePost = computed(() => {
   const current = post.value
   return !!current && !current.mergedTo && current.status !== 'closed'
-    && (isOrgManager.value || (isPostAuthor.value && current.status !== 'done' && current.hasOtherMergedAuthors === false))
+    && (isOrgManager.value || (isPostAuthor.value && current.status !== 'done'
+      && current.status !== 'works_as_intended' && current.hasOtherMergedAuthors === false))
 })
 const statusSaving = ref(false)
 const notifyStatus = ref<PostStatus | null>(null)

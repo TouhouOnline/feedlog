@@ -30,7 +30,8 @@
     "planned": "计划中",
     "in_progress": "进行中",
     "done": "已完成",
-    "closed": "已关闭"
+    "closed": "已关闭",
+    "works_as_intended": "符合预期"
   },
   "time": {
     "justNow": "刚刚",

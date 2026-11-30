@@ -34,9 +34,11 @@ export async function updateFeedback(context: ContentContext, id: string, body: 
   await lockFeedback(context)
   const existing = await feedbackRecord(context, id)
   const closing = input.status === 'closed'
-  const canAuthorSetStatus = input.status === undefined || (closing && existing.status !== 'done')
+  const confirmingIntendedBehavior = input.status === 'works_as_intended'
+  const canAuthorSetStatus = input.status === undefined
+    || (closing && existing.status !== 'done' && existing.status !== 'works_as_intended')
   if (existing.authorId !== context.userId || !canAuthorSetStatus || input.boardId !== undefined) requireModerator(context)
-  if (closing && existing.mergedTo) throw contentError(400, 'Cannot close merged feedback')
+  if ((closing || confirmingIntendedBehavior) && existing.mergedTo) throw contentError(400, 'Cannot close merged feedback')
   if (closing && !isModerator(context) && await hasOtherMergedAuthors(context, id, existing.authorId)) {
     throw contentError(403, 'Only moderators can close feedback merged with feedback from another author')
   }

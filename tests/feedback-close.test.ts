@@ -17,7 +17,7 @@ const { getFeedbackDetail, getRoadmap, listPublicFeedback } = await import('../s
 
 test('public edits accept closing but not other status changes or board changes', () => {
   assert.deepEqual(updateOwnPostSchema.parse({ status: 'closed', boardId: null }), { status: 'closed' })
-  for (const status of ['open', 'planned', 'in_progress', 'done']) {
+  for (const status of ['open', 'planned', 'in_progress', 'done', 'works_as_intended']) {
     assert.equal(updateOwnPostSchema.safeParse({ status }).success, false)
   }
 })
@@ -96,4 +96,13 @@ test('closing feedback is scoped to its author or a moderator and preserves the 
   await assert.rejects(patch(report.id, { status: 'closed' }), { statusCode: 403 })
   assert.equal((await feedbackRecord(reader, report.id)).status, 'open')
   assert.equal((await patch(report.id, { status: 'closed' }, 'moderator', 'manager')).status, 'closed')
+
+  await assert.rejects(patch(report.id, { status: 'works_as_intended' }), { statusCode: 403 })
+  await assert.rejects(patch(merged.id, { status: 'works_as_intended' }, 'moderator', 'manager'), { statusCode: 400 })
+  await patch(report.id, { status: 'works_as_intended' }, 'moderator', 'manager')
+  assert.equal((await getFeedbackDetail(reader, report.slug, undefined, null)).status, 'works_as_intended')
+  await assert.rejects(patch(report.id, { status: 'closed' }), { statusCode: 403 })
+  const intended = await listPublicFeedback(reader, { ...listing, status: statusFilterToStatuses('works_as_intended')! })
+  assert.deepEqual(intended.data.map(item => item.id), [report.id])
+  assert.equal((await getRoadmap(reader)).closed.total, 0)
 })

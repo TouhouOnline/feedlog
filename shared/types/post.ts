@@ -1,5 +1,5 @@
 // Post status enum
-export const POST_STATUSES = ['open', 'planned', 'in_progress', 'done', 'closed'] as const
+export const POST_STATUSES = ['open', 'planned', 'in_progress', 'done', 'closed', 'works_as_intended'] as const
 export type PostStatus = typeof POST_STATUSES[number]
 
 // The board's default view excludes completed and closed feedback.
@@ -47,6 +47,7 @@ export const STATUS_CONFIG: Record<PostStatus, StatusConfig> = {
   in_progress: { label: 'In Progress', color: '#f59e0b', cssVar: '--status-in-progress' },
   done: { label: 'Completed', color: '#22c55e', cssVar: '--status-done' },
   closed: { label: 'Closed', color: '#64748b', cssVar: '--status-closed' },
+  works_as_intended: { label: 'Works as Intended', color: '#64748b', cssVar: '--status-closed' },
 }
 
 /** Status options as array (useful for dropdowns / selectors) */

@@ -30,7 +30,8 @@
     "planned": "Planned",
     "in_progress": "In Progress",
     "done": "Completed",
-    "closed": "Closed"
+    "closed": "Closed",
+    "works_as_intended": "Works as Intended"
   },
   "time": {
     "justNow": "just now",
