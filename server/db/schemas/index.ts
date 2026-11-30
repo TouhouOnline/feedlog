@@ -137,6 +137,14 @@ export const comment = pgTable('comment', {
   index('idx_comment_top_likes').on(t.postId, sql`${t.likeCount} DESC`).where(sql`${t.parentId} IS NULL`),
   // Child comments query + eager loading
   index('idx_comment_children').on(t.postId, t.parentId, t.createdAt).where(sql`${t.parentId} IS NOT NULL`),
+  index('idx_comment_feedback_replies').on(t.postId, t.createdAt.desc(), t.id.desc()).where(sql`${t.type} = 'comment'`),
+])
+
+export const feedbackReplyRead = pgTable('feedback_reply_read', {
+  commentId: uuid('comment_id').notNull().references(() => comment.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+}, t => [
+  primaryKey({ columns: [t.userId, t.commentId] }),
 ])
 
 export const commentLike = pgTable('comment_like', {

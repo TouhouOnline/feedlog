@@ -13,10 +13,20 @@ export const feedbackCommentSchema = z.object({
   replyToId: z.uuid().optional(),
   notifyVoters: z.boolean().optional(),
 })
-export async function createComment(context: ContentContext, postId: string, body: z.infer<typeof feedbackCommentSchema>) {
+export async function createComment(context: ContentContext, postId: string, body: z.infer<typeof feedbackCommentSchema>, requestId?: string) {
   const input = feedbackCommentSchema.parse(body)
   await lockFeedback(context)
   const feedback = await feedbackRecord(context, postId)
+  if (requestId) {
+    const [previous] = await context.db.select().from(comment).where(eq(comment.id, requestId))
+    if (previous) {
+      const previousTarget = previous.replyToId ?? previous.parentId
+      if (previous.authorId !== context.userId || previous.postId !== postId || previous.content !== input.content ||
+        previousTarget !== (input.replyToId ?? input.parentId ?? null))
+        throw contentError(409, 'Comment request already used')
+      return commentWithAuthor(context, previous)
+    }
+  }
   if (feedback.mergedTo) throw contentError(403, 'Cannot comment on merged feedback')
   let parentId = input.parentId ?? null
   let replyToId = input.replyToId ?? null
@@ -29,7 +39,7 @@ export async function createComment(context: ContentContext, postId: string, bod
     const [reply] = await context.db.select().from(comment).where(and(eq(comment.id, replyToId), eq(comment.postId, postId)))
     if (!parentId || !reply || (reply.id !== parentId && reply.parentId !== parentId)) throw contentError(400, 'The reply target must belong to this comment thread')
   }
-  const [record] = await context.db.insert(comment).values({ postId, parentId, replyToId, authorId: context.userId, content: input.content }).returning()
+  const [record] = await context.db.insert(comment).values({ id: requestId, postId, parentId, replyToId, authorId: context.userId, content: input.content }).returning()
   if (parentId) await context.db.update(comment).set({ replyCount: sql`${comment.replyCount} + 1` }).where(eq(comment.id, parentId))
   await context.db.update(post).set({ commentCount: sql`${post.commentCount} + 1` }).where(eq(post.id, postId))
   context.afterCommit.push(() => emitCommentNotifications({
@@ -40,8 +50,11 @@ export async function createComment(context: ContentContext, postId: string, bod
     orgId: context.orgId, typeKey: 'post.user_commented', postSlug: feedback.slug, postTitle: feedback.title,
     snippet: input.content, actorId: context.userId, requestOrigin: context.origin,
   }))
+  return commentWithAuthor(context, record!)
+}
+async function commentWithAuthor(context: ContentContext, record: typeof comment.$inferSelect) {
   const [author] = await context.db.select({ id: user.id, name: user.name, image: user.image, isAnonymous: user.isAnonymous }).from(user).where(eq(user.id, context.userId))
-  return { ...record!, hasLiked: false, author: { ...author!, isAnonymous: !!author?.isAnonymous, isAdmin: isModerator(context) } }
+  return { ...record, hasLiked: false, author: { ...author!, isAnonymous: !!author?.isAnonymous, isAdmin: isModerator(context) } }
 }
 async function commentRecord(context: ContentContext, id: string) {
   const [row] = await context.db.select({ comment }).from(comment).innerJoin(post, eq(post.id, comment.postId)).where(and(eq(comment.id, id), eq(post.orgId, context.orgId)))
