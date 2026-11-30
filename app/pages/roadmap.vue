@@ -1,16 +1,8 @@
 <script setup lang="ts">
 usePageOg({ kind: 'roadmap' })
 
-const postDetailStore = usePostDetailStore()
-const showDetail = ref(false)
-const detailSlug = ref<string | null>(null)
+const { showDetail, detailSlug, openPostDetail } = usePostDetailNavigation()
 const kanbanRef = ref<{ updateItem: (post: any) => void; removeItem: (id: string) => void } | null>(null)
-
-function openPostDetail(item: PostListItem) {
-  postDetailStore.prefill(item.slug, item)
-  detailSlug.value = item.slug
-  showDetail.value = true
-}
 </script>
 
 <template>
