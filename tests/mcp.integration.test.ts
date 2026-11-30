@@ -185,6 +185,8 @@ test('MCP: OAuth, multi-organization access and all business tools', { skip: !ta
       assert.equal(listing.items[0].organizationIds, undefined)
       assert.equal(listing.items[0].lastUsedAt, null)
     })
+    const initialBoardCounts = await ok(await request('/api/boards', undefined, { cookie }))
+    const initialRoadmap = await ok(await request('/api/roadmap', undefined, { cookie }))
     let first = '', second = '', third = '', boardId = ''
     await t.test('boards, feedback CRUD, microsecond cursor and cross-organization validation', async () => {
       boardId = (await call('create_board', { name: prefix + ' Board', description: 'Integration board' })).id
@@ -219,7 +221,7 @@ test('MCP: OAuth, multi-organization access and all business tools', { skip: !ta
       const webDetail = await ok(await request('/api/posts/' + detail.slug, undefined, { cookie }))
       assert.equal(webDetail.content, detail.content)
       assert.equal(webDetail.status, detail.status)
-      assert.deepEqual(Object.keys(webDetail).sort(), ['id', 'sourceConversationId', 'sourceConversationTitle', 'slug', 'title', 'content', 'status', 'boardId', 'voteCount', 'commentCount', 'mergedTo', 'mergedCount', 'hasVoted', 'subscribed', 'author', 'createdAt', 'updatedAt'].sort())
+      assert.deepEqual(Object.keys(webDetail).sort(), ['id', 'sourceConversationId', 'sourceConversationTitle', 'slug', 'title', 'content', 'status', 'boardId', 'voteCount', 'commentCount', 'mergedTo', 'mergedCount', 'hasOtherMergedAuthors', 'hasVoted', 'subscribed', 'author', 'createdAt', 'updatedAt'].sort())
       const publicPage = await ok(await request('/api/posts?pageSize=1', undefined, { cookie }))
       assert.equal(publicPage.data[0].id, first)
       assert.ok(publicPage.pagination.nextCursor)
@@ -281,9 +283,9 @@ test('MCP: OAuth, multi-organization access and all business tools', { skip: !ta
       await call('merge_feedback', { source_feedback_id: third, target_feedback_id: first })
       const boardCounts = await ok(await request('/api/boards', undefined, { cookie }))
       assert.equal(boardCounts.data.find((item: { id: string }) => item.id === boardId).postCount, 1)
-      assert.equal(boardCounts.totalPostCount, 1)
+      assert.equal(boardCounts.totalPostCount, initialBoardCounts.totalPostCount + 1)
       const roadmap = await ok(await request('/api/roadmap', undefined, { cookie }))
-      assert.equal(roadmap.planned.total, 1)
+      assert.equal(roadmap.planned.total, initialRoadmap.planned.total + 1)
       await call('unmerge_feedback', { feedback_id: second })
       assert.equal((await call('get_feedback', { feedback_id: first })).vote_count, 2)
       await call('delete_feedback', { feedback_id: first }, 'INVALID_ARGUMENT')
