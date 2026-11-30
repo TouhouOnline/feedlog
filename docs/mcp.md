@@ -48,6 +48,8 @@ Use MCP `tools/list` for complete parameter definitions. Every tool except `list
 
 Authors can close their own unresolved feedback with `update_feedback` and `status: "closed"` unless it includes merged feedback by another author. Owners and managers can close such threads, close other authors' feedback, or reopen it. Closing preserves the feedback, comments, and votes; it is distinct from `delete_feedback`.
 
+Authors can change the board of their own primary feedback with `board_id`, including `null` to uncategorize it. If the thread includes merged feedback by another author, only an owner or manager can move it. The destination board must belong to the same organization.
+
 Deleting a help collection also permanently deletes every article in that collection, including drafts and published articles. To retain its articles while removing public access, update the collection's visibility instead.
 
 Portal settings return `portal_url` and the effective `help_center_enabled` value, which defaults to false. Updating the switch requires organization settings permission (owner or manager), and enabling it requires an existing help collection. Enabling Help Center exposes published articles in visible collections. Disabling it hides Help Center without changing articles or collections. Other organization metadata is preserved; writes are audited and invalidate the portal cache after commit.

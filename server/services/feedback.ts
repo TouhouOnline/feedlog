@@ -35,12 +35,18 @@ export async function updateFeedback(context: ContentContext, id: string, body: 
   const existing = await feedbackRecord(context, id)
   const closing = input.status === 'closed'
   const confirmingIntendedBehavior = input.status === 'works_as_intended'
+  const movingBoard = input.boardId !== undefined
   const canAuthorSetStatus = input.status === undefined
     || (closing && existing.status !== 'done' && existing.status !== 'works_as_intended')
-  if (existing.authorId !== context.userId || !canAuthorSetStatus || input.boardId !== undefined) requireModerator(context)
+  if (existing.authorId !== context.userId || !canAuthorSetStatus) requireModerator(context)
   if ((closing || confirmingIntendedBehavior) && existing.mergedTo) throw contentError(400, 'Cannot close merged feedback')
-  if (closing && !isModerator(context) && await hasOtherMergedAuthors(context, id, existing.authorId)) {
-    throw contentError(403, 'Only moderators can close feedback merged with feedback from another author')
+  if (!isModerator(context) && (closing || movingBoard)) {
+    if (movingBoard && existing.mergedTo) throw contentError(403, 'Only moderators can change the board of merged feedback')
+    if (await hasOtherMergedAuthors(context, id, existing.authorId)) {
+      throw contentError(403, closing
+        ? 'Only moderators can close feedback merged with feedback from another author'
+        : 'Only moderators can change the board of feedback merged with feedback from another author')
+    }
   }
   await assertBoard(context, input.boardId)
   const title = input.title ?? existing.title

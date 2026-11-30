@@ -14,6 +14,6 @@ export const updatePostSchema = z.object({
   boardId: z.uuid().nullable().optional(),
 })
 
-export const updateOwnPostSchema = updatePostSchema.pick({ title: true, content: true }).extend({
+export const updateOwnPostSchema = updatePostSchema.pick({ title: true, content: true, boardId: true }).extend({
   status: z.literal('closed').optional(),
 })

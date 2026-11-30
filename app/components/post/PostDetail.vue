@@ -138,11 +138,13 @@ async function handleDeletePost() {
   }
 }
 
+const canManageOwnPost = computed(() => isPostAuthor.value && post.value?.hasOtherMergedAuthors === false)
+
 const canClosePost = computed(() => {
   const current = post.value
   return !!current && !current.mergedTo && current.status !== 'closed'
-    && (isOrgManager.value || (isPostAuthor.value && current.status !== 'done'
-      && current.status !== 'works_as_intended' && current.hasOtherMergedAuthors === false))
+    && (isOrgManager.value || (canManageOwnPost.value && current.status !== 'done'
+      && current.status !== 'works_as_intended'))
 })
 const statusSaving = ref(false)
 const notifyStatus = ref<PostStatus | null>(null)
@@ -183,15 +185,27 @@ async function sendStatusNotification(note: string) {
   }
 }
 
-async function handleBoardChange(boardId: string | null) {
-  if (!post.value || !isOrgManager.value) return
-  await store.updatePost(props.slug, { boardId }, true)
-  emit('updated', { id: post.value.id, slug: post.value.slug, boardId })
-}
-
 // ---- Merge state ----
 const isMerged = computed(() => !!post.value?.mergedTo)
 const mergedCount = computed(() => post.value?.mergedCount ?? 0)
+const canChangeBoard = computed(() => !isMerged.value && (isOrgManager.value || canManageOwnPost.value))
+const boardSaving = ref(false)
+
+async function handleBoardChange(boardId: string | null) {
+  const current = post.value
+  if (!current || !canChangeBoard.value || current.boardId === boardId || boardSaving.value) return
+
+  boardSaving.value = true
+  try {
+    await store.updatePost(props.slug, { boardId }, isOrgManager.value)
+    emit('updated', { id: current.id, slug: current.slug, boardId })
+  } catch (error: unknown) {
+    toast.error((error as { data?: { message?: string } }).data?.message || t('post.detail.errors.saveFailed'))
+  } finally {
+    boardSaving.value = false
+  }
+}
+
 const mergeDialogOpen = ref(false)
 const mergeDirection = ref<'bring' | 'push'>('bring')
 
@@ -522,9 +536,9 @@ async function handleShare() {
       <div class="bg-card border border-border rounded-lg p-6 shadow-sm space-y-4">
         <div>
           <h4 class="font-heading text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">{{ $t('post.detail.board') }}</h4>
-          <DropdownMenu v-if="isOrgManager && !isMerged">
+          <DropdownMenu v-if="canChangeBoard">
             <DropdownMenuTrigger as-child>
-              <button class="flex items-center gap-3 hover:bg-secondary/50 p-2 -ml-2 rounded-md transition-colors">
+              <button type="button" :disabled="boardSaving" class="flex items-center gap-3 hover:bg-secondary/50 p-2 -ml-2 rounded-md transition-colors">
                 <Icon name="lucide:folder" size="16" class="text-primary shrink-0" /><span class="font-bold text-sm">{{ boardName ?? $t('post.detail.none') }}</span><Icon name="lucide:chevron-down" size="14" class="text-muted-foreground shrink-0" />
               </button>
             </DropdownMenuTrigger>

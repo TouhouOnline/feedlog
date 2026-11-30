@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { mock, test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
 import { vector } from '@electric-sql/pglite/vector'
 import { drizzle } from 'drizzle-orm/pglite'
-import { comment, post, vote } from '../server/db/schemas'
+import { board, comment, post, vote } from '../server/db/schemas'
 import type { ContentContext } from '../server/services/content-context'
 import { updateOwnPostSchema } from '../shared/schemas/post'
 import { statusFilterToStatuses } from '../shared/types/post'
@@ -15,14 +16,17 @@ mock.module('../server/db/index.ts', { namedExports: { db: {} } })
 const { feedbackRecord, updateFeedback } = await import('../server/services/feedback')
 const { getFeedbackDetail, getRoadmap, listPublicFeedback } = await import('../server/services/feedback-web-queries')
 
-test('public edits accept closing but not other status changes or board changes', () => {
-  assert.deepEqual(updateOwnPostSchema.parse({ status: 'closed', boardId: null }), { status: 'closed' })
+test('public edits accept changing boards and closing but not other status changes', () => {
+  const boardId = randomUUID()
+  assert.deepEqual(updateOwnPostSchema.parse({ boardId }), { boardId })
+  assert.deepEqual(updateOwnPostSchema.parse({ status: 'closed', boardId: null }), { status: 'closed', boardId: null })
+  assert.equal(updateOwnPostSchema.safeParse({ boardId: 'invalid' }).success, false)
   for (const status of ['open', 'planned', 'in_progress', 'done', 'works_as_intended']) {
     assert.equal(updateOwnPostSchema.safeParse({ status }).success, false)
   }
 })
 
-test('closing feedback is scoped to its author or a moderator and preserves the thread', async (t) => {
+test('moving and closing feedback are scoped to its author or a moderator and preserve the thread', async (t) => {
   const pg = new PGlite({ extensions: { vector, pg_trgm } })
   t.after(() => pg.close())
   const migrations = new URL('../server/db/migrations/', import.meta.url)
@@ -32,8 +36,14 @@ test('closing feedback is scoped to its author or a moderator and preserves the 
 
   const db = drizzle(pg)
   const orgId = 'default-org'
+  const [oldBoard, newBoard, foreignBoard] = await db.insert(board).values([
+    { orgId, name: 'Questions' },
+    { orgId, name: 'Bug Reports' },
+    { orgId: 'other-org', name: 'Other organization' },
+  ]).returning()
+  assert.ok(oldBoard && newBoard && foreignBoard)
   const [report, completed, merged] = await db.insert(post).values([
-    { orgId, authorId: 'author', slug: 'close-test', title: 'Close test', content: 'Original report', status: 'planned', voteCount: 1, commentCount: 1 },
+    { orgId, authorId: 'author', slug: 'close-test', title: 'Close test', content: 'Original report', status: 'planned', boardId: oldBoard.id, voteCount: 1, commentCount: 1 },
     { orgId, authorId: 'author', slug: 'completed-test', title: 'Completed test', content: 'Completed report', status: 'done' },
     { orgId, authorId: 'author', slug: 'merged-test', title: 'Merged test', content: 'Merged report' },
   ]).returning()
@@ -53,10 +63,22 @@ test('closing feedback is scoped to its author or a moderator and preserves the 
   await assert.rejects(patch(report.id, { status: 'closed' }, 'reader', 'contributor'), { statusCode: 403 })
   await assert.rejects(patch(report.id, { status: 'closed' }, 'moderator', 'manager', 'other-org'), { statusCode: 404 })
   await assert.rejects(patch(report.id, { status: 'done' }), { statusCode: 403 })
-  await assert.rejects(patch(report.id, { status: 'closed', boardId: null }), { statusCode: 403 })
+  await assert.rejects(patch(report.id, { boardId: newBoard.id, status: 'done' }), { statusCode: 403 })
+  await assert.rejects(patch(report.id, { boardId: newBoard.id }, 'reader', 'contributor'), { statusCode: 403 })
+  await assert.rejects(patch(report.id, { boardId: foreignBoard.id }), { statusCode: 404 })
+  await assert.rejects(patch(report.id, { boardId: randomUUID() }), { statusCode: 404 })
+  await assert.rejects(patch(merged.id, { boardId: newBoard.id }), { statusCode: 403 })
   await assert.rejects(patch(completed.id, { status: 'closed' }), { statusCode: 403 })
   await assert.rejects(patch(merged.id, { status: 'closed' }), { statusCode: 400 })
-  assert.equal((await feedbackRecord(reader, report.id)).status, 'planned')
+  assert.equal((await feedbackRecord(reader, report.id)).boardId, oldBoard.id)
+  const moved = await patch(report.id, updateOwnPostSchema.parse({ boardId: newBoard.id }))
+  assert.equal(moved.boardId, newBoard.id)
+  assert.equal(moved.status, 'planned')
+  assert.equal((await getFeedbackDetail(reader, report.slug, undefined, null)).boardId, newBoard.id)
+  const byBoard = { sort: 'createdAt', order: 'desc', pageSize: 20 }
+  assert.ok((await listPublicFeedback(reader, { ...byBoard, boardId: oldBoard.id })).data.every(item => item.id !== report.id))
+  assert.deepEqual((await listPublicFeedback(reader, { ...byBoard, boardId: newBoard.id })).data.map(item => item.id), [report.id])
+  assert.equal((await patch(report.id, { boardId: null })).boardId, null)
   assert.equal((await getFeedbackDetail(reader, report.slug, undefined, null)).hasOtherMergedAuthors, false)
   const beforeClose = await getRoadmap(reader)
   assert.equal(beforeClose.closed.total, 0)
@@ -94,7 +116,9 @@ test('closing feedback is scoped to its author or a moderator and preserves the 
   })
   assert.equal((await getFeedbackDetail(reader, report.slug, undefined, null)).hasOtherMergedAuthors, true)
   await assert.rejects(patch(report.id, { status: 'closed' }), { statusCode: 403 })
+  await assert.rejects(patch(report.id, { boardId: newBoard.id }), { statusCode: 403 })
   assert.equal((await feedbackRecord(reader, report.id)).status, 'open')
+  assert.equal((await patch(report.id, { boardId: newBoard.id }, 'moderator', 'manager')).boardId, newBoard.id)
   assert.equal((await patch(report.id, { status: 'closed' }, 'moderator', 'manager')).status, 'closed')
 
   await assert.rejects(patch(report.id, { status: 'works_as_intended' }), { statusCode: 403 })
@@ -102,6 +126,10 @@ test('closing feedback is scoped to its author or a moderator and preserves the 
   await patch(report.id, { status: 'works_as_intended' }, 'moderator', 'manager')
   assert.equal((await getFeedbackDetail(reader, report.slug, undefined, null)).status, 'works_as_intended')
   await assert.rejects(patch(report.id, { status: 'closed' }), { statusCode: 403 })
+  await assert.rejects(patch(completed.id, { boardId: newBoard.id, status: 'works_as_intended' }), { statusCode: 403 })
+  const movedCompleted = await patch(completed.id, { boardId: newBoard.id })
+  assert.equal(movedCompleted.boardId, newBoard.id)
+  assert.equal(movedCompleted.status, 'done')
   const intended = await listPublicFeedback(reader, { ...listing, status: statusFilterToStatuses('works_as_intended')! })
   assert.deepEqual(intended.data.map(item => item.id), [report.id])
   assert.equal((await getRoadmap(reader)).closed.total, 0)
