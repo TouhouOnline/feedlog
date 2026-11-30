@@ -197,12 +197,10 @@ async function selectBoard(boardId: string | null) {
 
 
 // Post detail store
-const postDetailStore = usePostDetailStore()
+const { showDetail, detailSlug, openPostDetail } = usePostDetailNavigation()
 
 // Modal controls
-const showDetail = ref(false)
 const showSubmit = ref(false)
-const detailSlug = ref<string | null>(null)
 
 // The composer opens before any identity exists; a guest is only minted when the
 // draft is actually submitted.
@@ -239,13 +237,6 @@ onMounted(() => {
   delete query.body
   router.replace({ query })
 })
-
-// Open post detail modal with prefill from list data
-function openPostDetail(item: PostListItem) {
-  postDetailStore.prefill(item.slug, item)
-  detailSlug.value = item.slug
-  showDetail.value = true
-}
 
 // Local update handlers
 function onPostUpdated(updated: { id: string; status?: string; boardId?: string | null; [key: string]: any }) {
