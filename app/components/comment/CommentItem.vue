@@ -198,10 +198,10 @@ async function handleDelete() {
       />
     </div>
 
-    <div v-if="replyTotal" class="min-w-0 rounded-md bg-secondary/40 px-2 py-2 md:ml-11 md:px-3">
+    <div v-if="replyTotal" class="ml-11 min-w-0 rounded-md bg-secondary/40 px-3 py-2">
       <div v-if="!repliesExpanded" class="space-y-1.5">
         <p v-for="reply in replyPreview" :key="reply.id" class="line-clamp-2 break-words text-sm">
-          <span class="font-semibold text-primary">{{ authorName(reply.author) }}</span><span aria-hidden="true"> · </span>{{ generateExcerpt(reply.content) }}
+          <span class="font-semibold text-primary">{{ authorName(reply.author) }}:</span> {{ generateExcerpt(reply.content) }}
         </p>
       </div>
       <button
