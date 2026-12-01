@@ -187,7 +187,6 @@ async function sendStatusNotification(note: string) {
 
 // ---- Merge state ----
 const isMerged = computed(() => !!post.value?.mergedTo)
-const mergedCount = computed(() => post.value?.mergedCount ?? 0)
 const canChangeBoard = computed(() => !isMerged.value && (isOrgManager.value || canManageOwnPost.value))
 const boardSaving = ref(false)
 
@@ -418,87 +417,75 @@ async function handleShare() {
     <div class="flex-1 min-w-0 space-y-4 md:space-y-6">
       <!-- Post card -->
       <div class="bg-card border border-border rounded-lg p-3 md:p-6 lg:p-8 shadow-sm">
-        <div class="flex flex-col md:flex-row gap-3 md:gap-6">
-          <div v-if="!isMerged" class="flex flex-row md:flex-col items-center gap-2 md:gap-3 shrink-0">
+        <template v-if="editing">
+          <div class="space-y-4">
+            <Input v-model="editTitle" class="h-10 text-lg font-heading font-bold" :placeholder="$t('post.detail.titlePlaceholder')" :maxlength="200" />
+            <div class="editor-preview-styled">
+              <ThemedMdEditor v-model="editContent" language="en-US" :placeholder="$t('post.detail.editPlaceholder')" :preview="false" :max-length="10000" :toolbars="['bold', 'italic', 'strikeThrough', '-', 'title', 'unorderedList', 'orderedList', '-', 'link', 'image', 'code', 'codeRow', 'table', '-', 'previewOnly']" :style="{ height: '280px' }" @on-upload-img="onUploadImg" />
+            </div>
+            <p v-if="editError" class="text-sm text-destructive">{{ editError }}</p>
+            <div class="flex items-center gap-3 justify-end">
+              <button class="px-4 py-2 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" @click="cancelEditPost">{{ $t('common.cancel') }}</button>
+              <button class="px-5 py-2 rounded-md bg-primary text-primary-foreground text-sm font-heading font-bold hover:bg-primary/90 transition-colors disabled:opacity-50" :disabled="editSaving" @click="saveEditPost">{{ editSaving ? $t('post.detail.saving') : $t('post.detail.saveChanges') }}</button>
+            </div>
+          </div>
+        </template>
+        <template v-else>
+          <div class="flex items-start gap-3 md:gap-5 mb-3 md:mb-4">
             <button
-              class="upvote-btn min-w-11 px-2 md:px-0 md:w-14 h-11 md:h-[72px] rounded-md flex md:flex-col items-center justify-center gap-1 shadow-md border transition-transform hover:scale-105"
-              :class="post.hasVoted
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-background text-foreground border-border hover:border-primary hover:text-primary'"
+              v-if="!isMerged"
+              class="upvote-btn w-11 h-12 md:w-14 md:h-16 shrink-0 rounded-md flex flex-col items-center justify-center gap-1 border transition-colors"
+              :class="post.hasVoted ? 'bg-primary text-primary-foreground border-primary' : 'bg-background text-foreground border-border hover:border-primary hover:text-primary'"
+              :aria-label="$t('post.detail.upvotes')"
               data-fdl-action="feedback_vote"
               data-fdl-source="detail"
               @click="handleVote"
             >
-              <Icon name="lucide:chevron-up" size="28" />
-              <span class="font-heading font-bold text-lg">{{ post.voteCount }}</span>
+              <Icon name="lucide:chevron-up" size="22" />
+              <span class="font-heading font-bold text-base leading-none">{{ post.voteCount }}</span>
             </button>
-            <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-center">{{ $t('post.detail.upvotes') }}</p>
-          </div>
-          <div class="flex-1 min-w-0">
-            <template v-if="editing">
-              <div class="space-y-4">
-                <Input v-model="editTitle" class="h-10 text-lg font-heading font-bold" :placeholder="$t('post.detail.titlePlaceholder')" :maxlength="200" />
-                <div class="editor-preview-styled">
-                  <ThemedMdEditor v-model="editContent" language="en-US" :placeholder="$t('post.detail.editPlaceholder')" :preview="false" :max-length="10000" :toolbars="['bold', 'italic', 'strikeThrough', '-', 'title', 'unorderedList', 'orderedList', '-', 'link', 'image', 'code', 'codeRow', 'table', '-', 'previewOnly']" :style="{ height: '280px' }" @on-upload-img="onUploadImg" />
-                </div>
-                <p v-if="editError" class="text-sm text-destructive">{{ editError }}</p>
-                <div class="flex items-center gap-3 justify-end">
-                  <button class="px-4 py-2 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" @click="cancelEditPost">{{ $t('common.cancel') }}</button>
-                  <button class="px-5 py-2 rounded-md bg-primary text-primary-foreground text-sm font-heading font-bold hover:bg-primary/90 transition-colors disabled:opacity-50" :disabled="editSaving" @click="saveEditPost">{{ editSaving ? $t('post.detail.saving') : $t('post.detail.saveChanges') }}</button>
-                </div>
+            <div class="min-w-0 flex-1">
+              <h2 class="font-heading text-xl md:text-2xl font-bold break-words">
+                <FeedbackBoardPrefix :name="boardName" />
+                {{ post.title }}
+              </h2>
+              <div class="flex items-center gap-1.5 mt-1 whitespace-nowrap">
+                <time :datetime="post.createdAt" class="shrink-0 text-xs font-medium text-muted-foreground">{{ timeAgo(post.createdAt) }}</time>
+                <DropdownMenu v-if="isOrgManager && !isMerged">
+                  <DropdownMenuTrigger as-child>
+                    <button class="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors" :title="$t('post.merge.tooltip')"><Icon name="lucide:git-merge" size="16" /></button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" class="min-w-[200px]">
+                    <DropdownMenuItem class="text-xs font-bold gap-2" @click="openMergeDialog('bring')"><Icon name="lucide:arrow-down-left" size="14" /> {{ $t('post.merge.toThis') }}</DropdownMenuItem>
+                    <DropdownMenuItem class="text-xs font-bold gap-2" @click="openMergeDialog('push')"><Icon name="lucide:arrow-up-right" size="14" /> {{ $t('post.merge.thisInto') }}</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <DropdownMenu v-if="showPostMenu">
+                  <DropdownMenuTrigger as-child>
+                    <button class="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"><Icon name="lucide:more-horizontal" size="16" /></button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" class="min-w-[120px]">
+                    <DropdownMenuItem v-if="canEditPost" class="text-xs font-bold gap-2" @click="startEditPost"><Icon name="lucide:pencil" size="14" /> {{ $t('common.edit') }}</DropdownMenuItem>
+                    <DropdownMenuItem v-if="canClosePost" :disabled="statusSaving" class="text-xs font-bold gap-2" @click="handleStatusChange('closed')"><Icon name="lucide:circle-x" size="14" /> {{ $t('post.detail.closePost') }}</DropdownMenuItem>
+                    <DropdownMenuItem v-if="canDeletePost" class="text-xs font-bold gap-2 text-destructive" @click="handleDeletePost"><Icon name="lucide:trash-2" size="14" /> {{ $t('common.delete') }}</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-            </template>
-            <template v-else>
-              <div class="flex flex-wrap items-start gap-2 mb-2 md:flex-nowrap md:gap-3 md:mb-3">
-                <div class="flex-1 min-w-0 flex items-center gap-2">
-                  <h2 class="font-heading text-xl md:text-2xl font-bold min-w-0 break-words">
-                    <FeedbackBoardPrefix :name="boardName" />
-                    {{ post.title }}
-                  </h2>
-                  <!-- <span v-if="mergedCount > 0" class="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground bg-secondary px-2 py-0.5 rounded-md shrink-0">
-                    <Icon name="lucide:git-merge" size="12" /> {{ mergedCount }}
-                  </span> -->
-                </div>
-                <div class="flex items-center gap-2 shrink-0 pt-1">
-                  <span class="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                    <Icon name="lucide:clock" size="14" /> {{ timeAgo(post.createdAt) }}
-                  </span>
-                  <DropdownMenu v-if="isOrgManager && !isMerged">
-                    <DropdownMenuTrigger as-child>
-                      <button class="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors" :title="$t('post.merge.tooltip')"><Icon name="lucide:git-merge" size="18" /></button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" class="min-w-[200px]">
-                      <DropdownMenuItem class="text-xs font-bold gap-2" @click="openMergeDialog('bring')"><Icon name="lucide:arrow-down-left" size="14" /> {{ $t('post.merge.toThis') }}</DropdownMenuItem>
-                      <DropdownMenuItem class="text-xs font-bold gap-2" @click="openMergeDialog('push')"><Icon name="lucide:arrow-up-right" size="14" /> {{ $t('post.merge.thisInto') }}</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <DropdownMenu v-if="showPostMenu">
-                    <DropdownMenuTrigger as-child>
-                      <button class="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"><Icon name="lucide:more-horizontal" size="18" /></button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" class="min-w-[120px]">
-                      <DropdownMenuItem v-if="canEditPost" class="text-xs font-bold gap-2" @click="startEditPost"><Icon name="lucide:pencil" size="14" /> {{ $t('common.edit') }}</DropdownMenuItem>
-                      <DropdownMenuItem v-if="canClosePost" :disabled="statusSaving" class="text-xs font-bold gap-2" @click="handleStatusChange('closed')"><Icon name="lucide:circle-x" size="14" /> {{ $t('post.detail.closePost') }}</DropdownMenuItem>
-                      <DropdownMenuItem v-if="canDeletePost" class="text-xs font-bold gap-2 text-destructive" @click="handleDeletePost"><Icon name="lucide:trash-2" size="14" /> {{ $t('common.delete') }}</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </div>
-              <PostContent v-if="post.content" :content="post.content" />
-              <div v-else class="h-20 bg-muted rounded animate-pulse" />
-            </template>
+            </div>
           </div>
-        </div>
+          <PostContent v-if="post.content" :content="post.content" />
+          <div v-else class="h-20 bg-muted rounded animate-pulse" />
+        </template>
       </div>
 
       <!-- Discussion -->
       <div class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-heading text-lg font-bold flex items-center gap-2">
-            <Icon name="lucide:message-square" size="20" /> {{ $t('post.detail.discussion', { count: post.commentCount }) }}
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-heading text-sm sm:text-lg font-bold flex items-center gap-1.5 whitespace-nowrap">
+            <Icon name="lucide:message-square" size="20" class="size-4 shrink-0 sm:size-5" /> {{ $t('post.detail.discussion', { count: post.commentCount }) }}
           </h3>
-          <div class="flex items-center gap-2 bg-border/20 p-1 rounded-md">
-            <button v-for="s in (['newest', 'oldest', 'top'] as const)" :key="s" class="px-2 sm:px-3 min-h-8 py-1 text-xs font-medium rounded-md capitalize transition-colors" :class="commentSort === s ? 'bg-card shadow-sm text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'" @click="commentSort = s">{{ $t(`post.detail.sort.${s}`) }}</button>
+          <div class="flex shrink-0 items-center gap-0.5 sm:gap-2 bg-border/20 p-1 rounded-md">
+            <button v-for="s in (['newest', 'oldest', 'top'] as const)" :key="s" class="px-1.5 sm:px-3 min-h-8 py-1 text-[11px] sm:text-xs font-medium rounded-md capitalize transition-colors" :class="commentSort === s ? 'bg-card shadow-sm text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'" @click="commentSort = s">{{ $t(`post.detail.sort.${s}`) }}</button>
           </div>
         </div>
         <!-- Merge banner (inside discussion, per PRD) -->

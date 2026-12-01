@@ -459,35 +459,38 @@ async function handleVote(post: PostListItem) {
         data-fdl-source="board-list"
         @click="openPostDetail(p)"
       >
-        <!-- Upvote button -->
-        <button
-          class="w-11 h-12 md:w-[56px] md:h-[64px] shrink-0 rounded-md flex flex-col items-center justify-center gap-1 border transition-colors focus:outline-none"
-          :class="p.hasVoted
-            ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-            : 'bg-background text-foreground border-border hover:border-primary hover:text-primary'"
-          data-fdl-action="feedback_vote"
-          data-fdl-source="board-list"
-          @click.stop="handleVote(p)"
-        >
-          <Icon name="lucide:chevron-up" size="24" />
-          <span class="font-heading font-bold text-[15px] leading-none">{{ p.voteCount }}</span>
-        </button>
+        <div class="flex shrink-0 flex-col items-center gap-2">
+          <!-- Upvote button -->
+          <button
+            class="w-11 h-12 md:w-[56px] md:h-[64px] shrink-0 rounded-md flex flex-col items-center justify-center gap-1 border transition-colors focus:outline-none"
+            :class="p.hasVoted
+              ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+              : 'bg-background text-foreground border-border hover:border-primary hover:text-primary'"
+            data-fdl-action="feedback_vote"
+            data-fdl-source="board-list"
+            @click.stop="handleVote(p)"
+          >
+            <Icon name="lucide:chevron-up" size="24" />
+            <span class="font-heading font-bold text-[15px] leading-none">{{ p.voteCount }}</span>
+          </button>
+          <span
+            v-if="p.status && STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG]"
+            class="inline-flex size-4 items-center justify-center"
+            :style="{ color: `var(${STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG].cssVar})` }"
+            :title="$t(statusLabelKey(p.status))"
+          >
+            <span class="size-2 rounded-full bg-current" aria-hidden="true" />
+            <span class="sr-only">{{ $t(statusLabelKey(p.status)) }}</span>
+          </span>
+        </div>
 
         <!-- Card content -->
         <div class="flex-1 flex flex-col justify-center min-w-0 md:py-1">
-          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1 md:mb-1.5">
+          <div class="mb-1 md:mb-1.5">
             <h3 class="font-heading text-base md:text-lg font-bold leading-tight break-words">
               <FeedbackBoardPrefix :name="p.boardId ? boardMap.get(p.boardId) : null" />
               {{ p.title }}
             </h3>
-            <span
-              v-if="p.status && STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG]"
-              class="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium"
-              :style="{ color: `var(${STATUS_CONFIG[p.status as keyof typeof STATUS_CONFIG].cssVar})` }"
-            >
-              <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
-              {{ $t(statusLabelKey(p.status)) }}
-            </span>
           </div>
 
           <!-- Excerpt -->
@@ -496,8 +499,8 @@ async function handleVote(post: PostListItem) {
           </p>
 
           <!-- Bottom meta -->
-          <div class="flex flex-wrap items-center gap-x-3 md:gap-x-4 gap-y-1 mt-2 md:mt-3 text-xs text-muted-foreground font-medium">
-            <div class="flex min-w-0 max-w-full items-center gap-1.5">
+          <div class="flex items-center gap-2 md:gap-4 mt-2 md:mt-3 text-xs text-muted-foreground font-medium">
+            <div class="flex min-w-0 flex-1 items-center gap-1.5 md:flex-initial">
               <UserAvatar :author="p.author" :size="5" />
               <a
                 v-if="accountSite && p.author.touhouUsername"
@@ -507,10 +510,10 @@ async function handleVote(post: PostListItem) {
               >@{{ p.author.touhouUsername }}</a>
               <span v-else class="truncate">{{ authorName(p.author) }}</span>
             </div>
-            <time :datetime="p.createdAt" class="whitespace-nowrap">{{ timeAgo(p.createdAt) }}</time>
-            <div v-if="p.commentCount" class="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            <time :datetime="p.createdAt" class="shrink-0 whitespace-nowrap">{{ timeAgo(p.createdAt) }}</time>
+            <div v-if="p.commentCount" class="flex shrink-0 items-center gap-1 whitespace-nowrap" :aria-label="$t('board.comments', { n: p.commentCount })">
               <Icon name="lucide:message-square" size="14" />
-              <span>{{ $t('board.comments', { n: p.commentCount }) }}</span>
+              <span>{{ p.commentCount }}</span>
             </div>
           </div>
         </div>

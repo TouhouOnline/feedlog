@@ -124,7 +124,7 @@ watch(() => route.path, () => { mobileNavOpen.value = false })
 
         <!-- Right side -->
         <div class="flex shrink-0 items-center gap-1 md:gap-4 lg:gap-6">
-          <ThemeSwitcher />
+          <div class="hidden md:block"><ThemeSwitcher /></div>
           <LocaleSwitcher />
 
           <!-- Dashboard link (admin only) -->
@@ -201,7 +201,8 @@ watch(() => route.path, () => { mobileNavOpen.value = false })
       <!-- Mobile expandable nav row -->
       <div
         class="md:hidden overflow-hidden transition-all duration-200 ease-in-out"
-        :style="{ maxHeight: mobileNavOpen ? '120px' : '0px' }"
+        :inert="!mobileNavOpen"
+        :style="{ maxHeight: mobileNavOpen ? '200px' : '0px' }"
       >
         <nav class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 py-2.5 min-h-12 border-t border-border/50">
           <NuxtLink
@@ -215,6 +216,9 @@ watch(() => route.path, () => { mobileNavOpen.value = false })
             {{ $t(item.key) }}
           </NuxtLink>
         </nav>
+        <div class="flex items-center justify-between border-t border-border/50 px-4 py-1 text-sm text-muted-foreground">
+          <span>{{ $t('common.theme.label') }}</span><ThemeSwitcher />
+        </div>
       </div>
     </header>
 

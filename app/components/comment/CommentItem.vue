@@ -98,32 +98,37 @@ async function handleDelete() {
     class="flex min-w-0 flex-col gap-2"
     :class="depth ? 'py-3' : 'rounded-lg border border-border bg-card p-3 md:p-4'"
   >
-    <div class="flex items-start gap-3">
-      <UserAvatar :author="comment.author" :size="8" />
+    <div class="flex items-start" :class="depth ? 'gap-2' : 'gap-3'">
+      <UserAvatar :author="comment.author" :size="depth ? 6 : 8" />
 
       <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
-          <span class="font-heading font-bold break-words min-w-0" :class="depth ? 'text-xs' : 'text-sm'">
-            {{ authorName(comment.author) }}
-          </span>
+        <div class="flex min-w-0 items-center gap-1.5 mb-2">
+          <div class="flex min-w-0 flex-1 items-center gap-1.5">
+            <span class="font-heading font-bold truncate min-w-0" :class="depth ? 'text-xs' : 'text-sm'" :title="authorName(comment.author)">
+              {{ authorName(comment.author) }}
+            </span>
+            <span v-if="depth && replyToName" class="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground" :title="$t('post.comment.replyTarget', { name: replyToName })">
+              <Icon name="lucide:corner-down-right" size="12" class="shrink-0" aria-hidden="true" />
+              <span class="sr-only">{{ $t('post.comment.replyTarget', { name: replyToName }) }}</span><span class="truncate" aria-hidden="true">@{{ replyToName }}</span>
+            </span>
+          </div>
           <span
             v-if="comment.author?.isAdmin"
-            class="inline-flex items-center shrink-0 rounded-full bg-primary text-primary-foreground font-medium px-2 py-0.5"
-            :class="depth ? 'text-[10px]' : 'text-xs'"
+            class="inline-flex items-center shrink-0 rounded-full bg-primary text-primary-foreground font-medium px-1.5 py-0.5 text-[10px]"
           >
             {{ $t('post.comment.adminBadge') }}
           </span>
-          <span :class="depth ? 'text-[10px]' : 'text-xs'" class="whitespace-nowrap text-muted-foreground">
+          <span :class="depth ? 'text-[10px]' : 'text-xs'" class="shrink-0 whitespace-nowrap text-muted-foreground">
             {{ timeAgo(comment.createdAt) }}
           </span>
-          <span v-if="comment.editedAt" class="text-[10px] text-muted-foreground italic">
+          <span v-if="comment.editedAt" class="hidden shrink-0 text-[10px] text-muted-foreground italic sm:inline">
             {{ $t('post.comment.edited') }}
           </span>
 
           <!-- Three-dot menu -->
           <DropdownMenu v-if="showMenu">
             <DropdownMenuTrigger as-child>
-              <button class="ml-auto p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors">
+              <button class="shrink-0 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors">
                 <Icon name="lucide:more-horizontal" :size="depth ? '14' : '16'" />
               </button>
             </DropdownMenuTrigger>
@@ -153,9 +158,6 @@ async function handleDelete() {
 
         <!-- Read mode -->
         <template v-else>
-          <div v-if="depth && replyToName" class="mb-1 break-words text-xs font-medium text-muted-foreground">
-            {{ $t('post.comment.replyTarget', { name: replyToName }) }}
-          </div>
           <CommentContent :content="comment.content" />
           <div class="mt-2 flex items-center gap-3">
             <Button
@@ -196,7 +198,7 @@ async function handleDelete() {
       />
     </div>
 
-    <div v-if="replyTotal" class="ml-11 min-w-0 rounded-md bg-secondary/40 px-3 py-2">
+    <div v-if="replyTotal" class="min-w-0 rounded-md bg-secondary/40 px-2 py-2 md:ml-11 md:px-3">
       <div v-if="!repliesExpanded" class="space-y-1.5">
         <p v-for="reply in replyPreview" :key="reply.id" class="line-clamp-2 break-words text-sm">
           <span class="font-semibold text-primary">{{ authorName(reply.author) }}</span><span aria-hidden="true"> · </span>{{ generateExcerpt(reply.content) }}
