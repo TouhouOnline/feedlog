@@ -14,7 +14,7 @@ const hasContent = computed(() => props.title.trim().length > 0 || props.descrip
 <template>
   <section
     v-if="hasContent"
-    class="welcome-block group relative overflow-hidden rounded-xl border border-primary/20 bg-primary/5 px-5 py-5 sm:px-6 sm:py-6"
+    class="welcome-block group relative overflow-hidden rounded-xl border border-primary/20 bg-primary/5 px-3 py-3 sm:px-6 sm:py-6"
   >
     <Button
       v-if="editable"
@@ -29,7 +29,7 @@ const hasContent = computed(() => props.title.trim().length > 0 || props.descrip
       </NuxtLink>
     </Button>
 
-    <div class="max-w-2xl pr-16 sm:pr-24">
+    <div class="max-w-2xl" :class="editable && 'pr-16 sm:pr-24'">
       <h1 v-if="title" class="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
         {{ title }}
       </h1>

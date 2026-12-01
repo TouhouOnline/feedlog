@@ -294,6 +294,9 @@
     },
     "comment": {
       "edited": "(已编辑)",
+      "openReplies": "查看 {count} 条回复",
+      "collapseReplies": "收起回复",
+      "replyTarget": "回复 {'@'}{name}",
       "reply": "回复",
       "comment": "评论",
       "editPlaceholder": "编辑你的评论……",

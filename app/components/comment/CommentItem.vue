@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { generateExcerpt } from '#layers/feedlog/shared/utils/markdown'
+
 defineOptions({ name: 'CommentItem' })
 
 const props = defineProps<{
@@ -25,6 +27,10 @@ const emit = defineEmits<{
 
 const { authorName } = useAuthorDisplay()
 
+const repliesExpanded = ref(false)
+const replyTotal = computed(() => Math.max(props.comment.replyCount ?? 0, props.comment.children?.length ?? 0))
+const replyPreview = computed(() => props.comment.children?.slice(0, 2) ?? [])
+
 const isMergedPost = computed(() => props.comment.type === 'mergedPost')
 
 const hasMoreChildren = computed(() => {
@@ -41,6 +47,7 @@ const isEditing = computed(() => props.editingId === props.comment.id)
 const childReplyAuthorMap = computed(() => {
   if (props.depth) return undefined
   const map = new Map<string, string>()
+  if (props.comment.author) map.set(props.comment.id, authorName(props.comment.author))
   for (const child of props.comment.children ?? []) {
     if (child.author) {
       map.set(child.id, authorName(child.author))
@@ -52,8 +59,8 @@ const childReplyAuthorMap = computed(() => {
 // Resolve @username for flattened replies
 const replyToName = computed(() => {
   const { replyToId, parentId } = props.comment
-  if (!replyToId || replyToId === parentId) return null
-  return props.replyAuthorMap?.get(replyToId) ?? null
+  const target = replyToId || parentId
+  return target ? props.replyAuthorMap?.get(target) ?? null : null
 })
 
 // Delete confirmation
@@ -86,18 +93,17 @@ async function handleDelete() {
   />
 
   <!-- Regular comment -->
-  <div v-else class="relative flex flex-col gap-4">
-    <div class="flex gap-4" :class="depth ? 'ml-10' : ''">
-      <!-- Avatar -->
-      <UserAvatar :author="comment.author" :size="depth ? 8 : 10" shadow />
+  <div
+    v-else
+    class="flex min-w-0 flex-col gap-2"
+    :class="depth ? 'py-3' : 'rounded-lg border border-border bg-card p-3 md:p-4'"
+  >
+    <div class="flex items-start gap-3">
+      <UserAvatar :author="comment.author" :size="8" />
 
-      <!-- Content -->
-      <div
-        class="flex-1 rounded-lg shadow-sm"
-        :class="depth ? 'bg-secondary/30 border border-primary/10 p-3' : 'bg-card border border-border p-4'"
-      >
-        <div class="flex items-center gap-2 mb-2">
-          <span class="font-heading font-bold" :class="depth ? 'text-xs' : 'text-sm'">
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
+          <span class="font-heading font-bold break-words min-w-0" :class="depth ? 'text-xs' : 'text-sm'">
             {{ authorName(comment.author) }}
           </span>
           <span
@@ -107,11 +113,7 @@ async function handleDelete() {
           >
             {{ $t('post.comment.adminBadge') }}
           </span>
-          <span v-if="replyToName" class="inline-flex items-center gap-0.5 text-muted-foreground" :class="depth ? 'text-[10px]' : 'text-xs'">
-            <Icon name="lucide:corner-down-right" :size="depth ? '10' : '12'" />
-            <span class="font-medium">@{{ replyToName }}</span>
-          </span>
-          <span :class="depth ? 'text-[10px]' : 'text-xs'" class="text-muted-foreground">
+          <span :class="depth ? 'text-[10px]' : 'text-xs'" class="whitespace-nowrap text-muted-foreground">
             {{ timeAgo(comment.createdAt) }}
           </span>
           <span v-if="comment.editedAt" class="text-[10px] text-muted-foreground italic">
@@ -151,8 +153,11 @@ async function handleDelete() {
 
         <!-- Read mode -->
         <template v-else>
+          <div v-if="depth && replyToName" class="mb-1 break-words text-xs font-medium text-muted-foreground">
+            {{ $t('post.comment.replyTarget', { name: replyToName }) }}
+          </div>
           <CommentContent :content="comment.content" />
-          <div class="flex items-center gap-4" :class="depth ? 'mt-3' : 'mt-4'">
+          <div class="mt-2 flex items-center gap-3">
             <Button
               variant="subtle"
               size="xs"
@@ -180,7 +185,7 @@ async function handleDelete() {
     </div>
 
     <!-- Reply editor for this top-level comment -->
-    <div v-if="!depth && replyingTo === comment.id" class="ml-14">
+    <div v-if="!depth && replyingTo === comment.id" class="ml-11">
       <CommentEditor
         :parent-id="comment.id"
         :reply-to-id="comment.id"
@@ -191,47 +196,64 @@ async function handleDelete() {
       />
     </div>
 
-    <!-- Nested replies (recursive) -->
-    <template v-for="reply in comment.children" :key="reply.id">
-      <CommentItem
-        :comment="reply"
-        :depth="(depth || 0) + 1"
-        :reply-author-map="childReplyAuthorMap"
-        :replying-to="replyingTo"
-        :editing-id="editingId"
-        :submitting="submitting"
-        @reply="$emit('reply', $event)"
-        @like="$emit('like', $event)"
-        @reply-submit="$emit('replySubmit', $event)"
-        @reply-cancel="$emit('replyCancel')"
-        @edit="$emit('edit', $event)"
-        @edit-submit="(id: string, content: string) => $emit('editSubmit', id, content)"
-        @edit-cancel="$emit('editCancel')"
-        @delete="$emit('delete', $event)"
-        @load-more-children="$emit('loadMoreChildren', $event)"
-      />
-
-      <!-- Reply editor for this child comment -->
-      <div v-if="replyingTo === reply.id" class="ml-20">
-        <CommentEditor
-          :parent-id="comment.id"
-          :reply-to-id="reply.id"
-          :placeholder="$t('post.comment.replyPlaceholder')"
-          :loading="submitting"
-          @submit="$emit('replySubmit', $event)"
-          @cancel="$emit('replyCancel')"
-        />
+    <div v-if="replyTotal" class="ml-11 min-w-0 rounded-md bg-secondary/40 px-3 py-2">
+      <div v-if="!repliesExpanded" class="space-y-1.5">
+        <p v-for="reply in replyPreview" :key="reply.id" class="line-clamp-2 break-words text-sm">
+          <span class="font-semibold text-primary">{{ authorName(reply.author) }}</span><span aria-hidden="true"> · </span>{{ generateExcerpt(reply.content) }}
+        </p>
       </div>
-    </template>
-
-    <!-- Load more children -->
-    <div v-if="hasMoreChildren" class="ml-14">
       <button
-        class="text-xs font-bold text-muted-foreground hover:text-primary transition-colors"
-        @click="$emit('loadMoreChildren', comment.id)"
+        type="button"
+        class="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        :aria-expanded="repliesExpanded"
+        @click="repliesExpanded = !repliesExpanded"
       >
-        {{ $t('post.comment.viewMoreReplies', { count: (comment.replyCount ?? 0) - (comment.children?.length ?? 0) }) }}
+        {{ repliesExpanded ? $t('post.comment.collapseReplies') : $t('post.comment.openReplies', { count: replyTotal }) }}
+        <Icon :name="repliesExpanded ? 'lucide:chevron-up' : 'lucide:chevron-right'" size="14" aria-hidden="true" />
       </button>
+      <div v-if="repliesExpanded" class="divide-y divide-border border-t border-border">
+        <template v-for="reply in comment.children" :key="reply.id">
+          <CommentItem
+            :comment="reply"
+            :depth="(depth || 0) + 1"
+            :reply-author-map="childReplyAuthorMap"
+            :replying-to="replyingTo"
+            :editing-id="editingId"
+            :submitting="submitting"
+            @reply="$emit('reply', $event)"
+            @like="$emit('like', $event)"
+            @reply-submit="$emit('replySubmit', $event)"
+            @reply-cancel="$emit('replyCancel')"
+            @edit="$emit('edit', $event)"
+            @edit-submit="(id: string, content: string) => $emit('editSubmit', id, content)"
+            @edit-cancel="$emit('editCancel')"
+            @delete="$emit('delete', $event)"
+            @load-more-children="$emit('loadMoreChildren', $event)"
+          />
+
+          <!-- Reply editor for this child comment -->
+          <div v-if="replyingTo === reply.id" class="pl-2">
+            <CommentEditor
+              :parent-id="comment.id"
+              :reply-to-id="reply.id"
+              :placeholder="$t('post.comment.replyPlaceholder')"
+              :loading="submitting"
+              @submit="$emit('replySubmit', $event)"
+              @cancel="$emit('replyCancel')"
+            />
+          </div>
+        </template>
+
+        <!-- Load more children -->
+        <div v-if="hasMoreChildren" class="pt-1">
+          <button
+            class="text-xs font-bold text-muted-foreground hover:text-primary transition-colors"
+            @click="$emit('loadMoreChildren', comment.id)"
+          >
+            {{ $t('post.comment.viewMoreReplies', { count: (comment.replyCount ?? 0) - (comment.children?.length ?? 0) }) }}
+          </button>
+        </div>
+      </div>
     </div>
 
   </div>

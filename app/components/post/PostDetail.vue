@@ -390,7 +390,7 @@ async function handleShare() {
   <!-- Single stable root for SSR hydration -->
   <template v-if="loading && !post">
     <div class="flex-1 min-w-0">
-      <div class="bg-card border border-border rounded-lg p-6 lg:p-8 shadow-sm animate-pulse">
+      <div class="bg-card border border-border rounded-lg p-3 md:p-6 lg:p-8 shadow-sm animate-pulse">
         <div class="flex gap-6">
           <div class="w-14 h-[72px] rounded-md bg-muted"></div>
           <div class="flex-1 space-y-3">
@@ -415,13 +415,13 @@ async function handleShare() {
   <!-- Content: use v-if (not v-else-if) so SSR always renders this when post exists -->
   <template v-if="post">
     <!-- Left column: post card + discussion -->
-    <div class="flex-1 min-w-0 space-y-6">
+    <div class="flex-1 min-w-0 space-y-4 md:space-y-6">
       <!-- Post card -->
-      <div class="bg-card border border-border rounded-lg p-6 lg:p-8 shadow-sm">
-        <div class="flex flex-col md:flex-row gap-6">
-          <div v-if="!isMerged" class="flex flex-row md:flex-col items-center gap-3 shrink-0">
+      <div class="bg-card border border-border rounded-lg p-3 md:p-6 lg:p-8 shadow-sm">
+        <div class="flex flex-col md:flex-row gap-3 md:gap-6">
+          <div v-if="!isMerged" class="flex flex-row md:flex-col items-center gap-2 md:gap-3 shrink-0">
             <button
-              class="upvote-btn w-14 h-[72px] rounded-md flex flex-col items-center justify-center gap-1 shadow-md border transition-transform hover:scale-105"
+              class="upvote-btn min-w-11 px-2 md:px-0 md:w-14 h-11 md:h-[72px] rounded-md flex md:flex-col items-center justify-center gap-1 shadow-md border transition-transform hover:scale-105"
               :class="post.hasVoted
                 ? 'bg-primary text-primary-foreground border-primary'
                 : 'bg-background text-foreground border-border hover:border-primary hover:text-primary'"
@@ -449,9 +449,9 @@ async function handleShare() {
               </div>
             </template>
             <template v-else>
-              <div class="flex items-start gap-3 mb-3">
+              <div class="flex flex-wrap items-start gap-2 mb-2 md:flex-nowrap md:gap-3 md:mb-3">
                 <div class="flex-1 min-w-0 flex items-center gap-2">
-                  <h2 class="font-heading text-2xl font-bold min-w-0 break-words">
+                  <h2 class="font-heading text-xl md:text-2xl font-bold min-w-0 break-words">
                     <FeedbackBoardPrefix :name="boardName" />
                     {{ post.title }}
                   </h2>
@@ -493,12 +493,12 @@ async function handleShare() {
 
       <!-- Discussion -->
       <div class="space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="font-heading text-lg font-bold flex items-center gap-2">
             <Icon name="lucide:message-square" size="20" /> {{ $t('post.detail.discussion', { count: post.commentCount }) }}
           </h3>
           <div class="flex items-center gap-2 bg-border/20 p-1 rounded-md">
-            <button v-for="s in (['newest', 'oldest', 'top'] as const)" :key="s" class="px-3 py-1 text-[11px] font-medium rounded-md capitalize transition-colors" :class="commentSort === s ? 'bg-card shadow-sm text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'" @click="commentSort = s">{{ $t(`post.detail.sort.${s}`) }}</button>
+            <button v-for="s in (['newest', 'oldest', 'top'] as const)" :key="s" class="px-2 sm:px-3 min-h-8 py-1 text-xs font-medium rounded-md capitalize transition-colors" :class="commentSort === s ? 'bg-card shadow-sm text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'" @click="commentSort = s">{{ $t(`post.detail.sort.${s}`) }}</button>
           </div>
         </div>
         <!-- Merge banner (inside discussion, per PRD) -->
@@ -515,12 +515,12 @@ async function handleShare() {
             </div>
           </div>
         </div>
-        <div v-else-if="comments.length > 0" class="space-y-4 pt-2 transition-opacity duration-200" :class="commentLoading ? 'opacity-60 pointer-events-none' : ''">
+        <div v-else-if="comments.length > 0" class="space-y-2 md:space-y-4 md:pt-2 transition-opacity duration-200" :class="commentLoading ? 'opacity-60 pointer-events-none' : ''">
           <template v-for="comment in comments" :key="comment.id">
             <CommentItem :comment="comment" :replying-to="replyingTo?.parentId === comment.id ? replyingTo.commentId : undefined" :editing-id="editingCommentId ?? undefined" :submitting="commentSubmitting" @reply="handleReply" @like="handleLike" @reply-submit="handleReplySubmit" @reply-cancel="replyingTo = null" @edit="handleEditComment" @edit-submit="handleEditCommentSubmit" @edit-cancel="handleEditCommentCancel" @delete="handleDeleteComment" @load-more-children="store.loadMoreChildren(slug, $event)" @unmerge="handleUnmerge" />
           </template>
         </div>
-        <div v-else class="flex flex-col items-center justify-center py-12 text-center">
+        <div v-else class="flex flex-col items-center justify-center py-6 md:py-12 text-center">
           <Icon name="lucide:message-circle" size="48" class="text-muted-foreground/40 mb-4" />
           <p class="text-sm font-medium text-muted-foreground">{{ $t('post.detail.noComments') }}</p>
           <p class="text-xs text-muted-foreground/60 mt-1">{{ $t('post.detail.noCommentsHint') }}</p>
@@ -533,7 +533,7 @@ async function handleShare() {
 
     <!-- Right sidebar -->
     <aside class="w-full md:w-[320px] shrink-0 self-start space-y-4">
-      <div class="bg-card border border-border rounded-lg p-6 shadow-sm space-y-4">
+      <div class="bg-card border border-border rounded-lg p-3 md:p-6 shadow-sm grid grid-cols-2 gap-x-3 gap-y-4 md:block md:space-y-4">
         <div>
           <h4 class="font-heading text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">{{ $t('post.detail.board') }}</h4>
           <DropdownMenu v-if="canChangeBoard">
@@ -583,7 +583,7 @@ async function handleShare() {
             @dismiss="notifyStatus = null"
           />
         </div>
-        <div>
+        <div class="col-span-2">
           <h4 class="font-heading text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-3">{{ $t('post.detail.author') }}</h4>
           <div class="flex items-center gap-3">
             <UserAvatar :author="post.author" :size="8" />
@@ -613,7 +613,7 @@ async function handleShare() {
             </div>
           </div>
         </div>
-        <div v-if="post.sourceConversationId" data-source-conversation>
+        <div class="col-span-2" v-if="post.sourceConversationId" data-source-conversation>
           <h4 class="font-heading text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-3">{{ $t('inbox.sourceConversation') }}</h4>
           <NuxtLink
             :to="localePath(`/dashboard/inbox?conversationId=${post.sourceConversationId}`)"
@@ -625,7 +625,7 @@ async function handleShare() {
             <span class="min-w-0 truncate">{{ post.sourceConversationTitle || $t('inbox.sourceConversation') }}</span>
           </NuxtLink>
         </div>
-        <div class="pt-2 flex flex-col gap-2">
+        <div class="col-span-2 flex flex-col gap-2 md:pt-2">
           <!-- Admins never receive post-thread email. -->
           <PostSubscribeCard v-if="post.id && hasAccount && !isOrgManager && !isMerged" :post-id="post.id" :subscribed="post.subscribed ?? false" @update:subscribed="post.subscribed = $event" />
           <Button variant="outline" class="text-primary" :disabled="isMerged" :class="isMerged ? 'opacity-50 cursor-not-allowed' : ''" @click="handleShare"><Icon name="lucide:share-2" size="18" /> {{ $t('post.detail.shareRequest') }}</Button>

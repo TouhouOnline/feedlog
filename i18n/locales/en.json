@@ -294,6 +294,9 @@
     },
     "comment": {
       "edited": "(edited)",
+      "openReplies": "View replies ({count})",
+      "collapseReplies": "Hide replies",
+      "replyTarget": "Reply to {'@'}{name}",
       "reply": "Reply",
       "comment": "Comment",
       "editPlaceholder": "Edit your comment...",

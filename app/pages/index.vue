@@ -300,15 +300,14 @@ async function handleVote(post: PostListItem) {
   <h1 class="sr-only">{{ portalOrg.name }} Feedback</h1>
 
   <!-- Sidebar: Boards -->
-  <aside class="w-full md:w-[280px] shrink-0 space-y-8">
+  <aside class="w-full md:w-[280px] shrink-0 md:space-y-8">
     <div class="space-y-4">
       <div class="font-heading text-lg font-bold mb-4 md:mb-4 hidden md:block">{{ $t('board.boards') }}</div>
 
       <!-- Mobile: horizontal scrollable pills with fade edges -->
       <div class="md:hidden relative">
-        <div class="font-heading text-sm font-bold text-muted-foreground uppercase tracking-wider mb-2">{{ $t('board.boards') }}</div>
         <div class="relative -mx-4">
-          <nav class="flex gap-2 overflow-x-auto px-4" style="-ms-overflow-style: none; scrollbar-width: none;">
+          <nav :aria-label="$t('board.boards')" class="flex gap-1.5 overflow-x-auto px-4" style="-ms-overflow-style: none; scrollbar-width: none;">
         <button
           class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold transition-colors border"
           :class="!activeBoardId
@@ -334,7 +333,6 @@ async function handleVote(post: PostListItem) {
         </button>
           </nav>
           <!-- Fade edges -->
-          <div class="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-background to-transparent" />
           <div class="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-background to-transparent" />
         </div>
       </div>
@@ -400,7 +398,7 @@ async function handleVote(post: PostListItem) {
   </aside>
 
   <!-- Main content: Feedback area -->
-  <section class="flex-1 min-w-0 flex flex-col gap-6">
+  <section class="flex-1 min-w-0 flex flex-col gap-3 md:gap-6">
     <PortalWelcomeBlock
       v-if="hasWelcome"
       :title="branding.welcomeTitle"
@@ -452,18 +450,18 @@ async function handleVote(post: PostListItem) {
     </div>
 
     <!-- Feedback card list -->
-    <div v-else class="flex flex-col gap-4">
+    <div v-else class="flex flex-col gap-2 md:gap-4">
       <article
         v-for="p in posts"
         :key="p.id"
-        class="feedback-card flex items-stretch gap-4 bg-card border border-border rounded-lg p-4 cursor-pointer transition-colors hover:border-muted-foreground/40"
+        class="feedback-card flex items-start md:items-stretch gap-3 md:gap-4 bg-card border border-border rounded-lg p-3 md:p-4 cursor-pointer transition-colors hover:border-muted-foreground/40"
         data-fdl-action="feedback_open"
         data-fdl-source="board-list"
         @click="openPostDetail(p)"
       >
         <!-- Upvote button -->
         <button
-          class="w-[56px] h-[64px] shrink-0 rounded-md flex flex-col items-center justify-center gap-1 border transition-colors focus:outline-none"
+          class="w-11 h-12 md:w-[56px] md:h-[64px] shrink-0 rounded-md flex flex-col items-center justify-center gap-1 border transition-colors focus:outline-none"
           :class="p.hasVoted
             ? 'bg-primary text-primary-foreground border-primary shadow-sm'
             : 'bg-background text-foreground border-border hover:border-primary hover:text-primary'"
@@ -476,9 +474,9 @@ async function handleVote(post: PostListItem) {
         </button>
 
         <!-- Card content -->
-        <div class="flex-1 flex flex-col justify-center min-w-0 py-1">
-          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1.5">
-            <h3 class="font-heading text-lg font-bold leading-tight break-words">
+        <div class="flex-1 flex flex-col justify-center min-w-0 md:py-1">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1 md:mb-1.5">
+            <h3 class="font-heading text-base md:text-lg font-bold leading-tight break-words">
               <FeedbackBoardPrefix :name="p.boardId ? boardMap.get(p.boardId) : null" />
               {{ p.title }}
             </h3>
@@ -498,8 +496,8 @@ async function handleVote(post: PostListItem) {
           </p>
 
           <!-- Bottom meta -->
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-muted-foreground font-medium">
-            <div class="flex min-w-0 items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-x-3 md:gap-x-4 gap-y-1 mt-2 md:mt-3 text-xs text-muted-foreground font-medium">
+            <div class="flex min-w-0 max-w-full items-center gap-1.5">
               <UserAvatar :author="p.author" :size="5" />
               <a
                 v-if="accountSite && p.author.touhouUsername"
@@ -509,8 +507,8 @@ async function handleVote(post: PostListItem) {
               >@{{ p.author.touhouUsername }}</a>
               <span v-else class="truncate">{{ authorName(p.author) }}</span>
             </div>
-            <time :datetime="p.createdAt">{{ timeAgo(p.createdAt) }}</time>
-            <div v-if="p.commentCount" class="flex items-center gap-1.5">
+            <time :datetime="p.createdAt" class="whitespace-nowrap">{{ timeAgo(p.createdAt) }}</time>
+            <div v-if="p.commentCount" class="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
               <Icon name="lucide:message-square" size="14" />
               <span>{{ $t('board.comments', { n: p.commentCount }) }}</span>
             </div>

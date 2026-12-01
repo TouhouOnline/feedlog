@@ -38,7 +38,7 @@ usePageOg({
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col md:flex-row gap-8 min-w-0">
+  <div class="flex-1 flex flex-col md:flex-row gap-4 md:gap-8 min-w-0">
     <PostDetail :slug="slug" @deleted="navigateTo(localePath('/'))" />
   </div>
 </template>

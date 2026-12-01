@@ -69,9 +69,9 @@ defineExpose({ reset })
 </script>
 
 <template>
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+  <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 sm:pb-2">
     <Transition name="fl-left" mode="out-in" @after-enter="onSearchRevealed">
-      <h2 v-if="!searchOpenDesktop" class="font-heading text-2xl font-bold">
+      <h2 v-if="!searchOpenDesktop" class="font-heading flex min-h-10 items-center pr-28 text-lg font-bold sm:min-h-0 sm:pr-0 sm:text-2xl">
         {{ sortBy === 'top' ? $t('board.topRequests') : $t('board.recentRequests') }}
       </h2>
       <div v-else class="fl-search">
@@ -96,13 +96,13 @@ defineExpose({ reset })
       </div>
     </Transition>
 
-    <div ref="controlsRow" class="fl-rightbar flex flex-wrap items-center relative">
+    <div ref="controlsRow" class="fl-rightbar flex flex-wrap items-center">
       <Transition name="fl-controls">
-        <div v-if="!searchOpen" class="flex flex-wrap items-center gap-3">
+        <div v-if="!searchOpen" class="flex flex-wrap items-center gap-1.5 sm:gap-3">
           <BoardStatusPicker v-model="statusFilter" />
           <div class="flex bg-border/50 p-1 rounded-lg">
             <button
-              class="px-4 py-1.5 rounded-[12px] text-sm font-medium transition-colors"
+              class="px-2 sm:px-4 py-1.5 rounded-[12px] text-sm font-medium transition-colors"
               :class="sortBy === 'top'
                 ? 'bg-card text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'"
@@ -111,7 +111,7 @@ defineExpose({ reset })
               {{ $t('board.sortTop') }}
             </button>
             <button
-              class="px-4 py-1.5 rounded-[12px] text-sm font-medium transition-colors"
+              class="px-2 sm:px-4 py-1.5 rounded-[12px] text-sm font-medium transition-colors"
               :class="sortBy === 'recent'
                 ? 'bg-card text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'"
@@ -135,7 +135,7 @@ defineExpose({ reset })
       <Transition name="fl-newreq">
         <Button
           v-show="!searchOpenMobile"
-          class="h-10 px-4 rounded-lg text-[15px] font-heading font-semibold"
+          class="fl-newreq-button h-10 px-2.5 sm:px-4 rounded-lg text-sm sm:text-[15px] font-heading font-semibold"
           data-fdl-action="feedback_composer_open"
           data-fdl-source="toolbar"
           @click="emit('new-request')"
@@ -308,6 +308,12 @@ defineExpose({ reset })
   .fl-rightbar {
     gap: 0.5rem;
     min-height: 40px;
+    position: static;
+  }
+  .fl-newreq-button {
+    position: absolute;
+    top: 0;
+    right: 0;
   }
   .fl-toolbtn--search {
     width: 40px;
@@ -317,7 +323,7 @@ defineExpose({ reset })
   }
   .fl-search--mobile {
     position: absolute;
-    inset: 0 0 auto 0; /* top/left/right pinned; a 40px band along the row top */
+    inset: auto 0 0;
     flex: none;
     width: 100%;
     z-index: 5;

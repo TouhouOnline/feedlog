@@ -47,7 +47,10 @@ const dims = computed(() => SIZES[props.size])
 const hue = computed(() => (props.author?.id ? avatarHue(props.author.id) : 0))
 const isGuest = computed(() => !!props.author?.isAnonymous)
 const imageUrl = computed(() => resolveAttachmentUrl(props.author?.image))
-const hasImage = computed(() => !!imageUrl.value)
+const loadedImage = ref<string | null>(null)
+const failedImage = ref<string | null>(null)
+const hasImage = computed(() => !!imageUrl.value && imageUrl.value !== failedImage.value)
+const imageReady = computed(() => hasImage.value && loadedImage.value === imageUrl.value)
 </script>
 
 <template>
@@ -56,17 +59,26 @@ const hasImage = computed(() => !!imageUrl.value)
     :aria-label="authorName(author)"
     :title="authorName(author)"
     :class="[
-      'rounded-full shrink-0 inline-flex items-center justify-center overflow-hidden font-bold select-none',
+      'user-avatar relative rounded-full shrink-0 inline-flex items-center justify-center overflow-hidden font-bold select-none',
       dims.box,
       dims.text,
-      hasImage ? '' : 'user-avatar',
       shadow ? 'shadow-sm' : '',
     ]"
-    :style="hasImage ? undefined : { '--avatar-hue': hue }"
+    :style="{ '--avatar-hue': hue }"
   >
-    <img v-if="hasImage" :src="imageUrl" alt="" class="w-full h-full object-cover" referrerpolicy="no-referrer">
-    <Icon v-else-if="isGuest" name="lucide:user-round" :size="dims.icon" />
+    <Icon v-if="isGuest" name="lucide:user-round" :size="dims.icon" />
     <template v-else>{{ authorInitials(author) }}</template>
+    <img
+      v-if="hasImage"
+      :key="imageUrl"
+      :src="imageUrl"
+      alt=""
+      class="absolute inset-0 size-full object-cover"
+      :class="{ 'opacity-0': !imageReady }"
+      referrerpolicy="no-referrer"
+      @load="loadedImage = imageUrl ?? null"
+      @error="failedImage = imageUrl ?? null"
+    >
   </span>
 </template>
 

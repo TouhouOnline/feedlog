@@ -30,10 +30,10 @@ watch(open, (isOpen) => {
     <DialogContent
       :show-close-button="false"
       @open-auto-focus.prevent
-      class="!max-w-[1100px] h-[90vh] !p-0 !gap-0 overflow-hidden border-0 bg-background !rounded-2xl shadow-none outline-none flex flex-col"
+      class="!max-w-[1100px] h-[94dvh] md:h-[90vh] !p-0 !gap-0 overflow-hidden border-0 bg-background !rounded-2xl shadow-none outline-none flex flex-col"
     >
       <!-- Modal header -->
-      <div class="flex items-center justify-between px-6 py-4 border-b border-border bg-card shrink-0">
+      <div class="flex items-center justify-between px-3 py-2.5 md:px-6 md:py-4 border-b border-border bg-card shrink-0">
         <div class="flex items-center gap-3">
           <AppLogo :size="32" />
           <DialogTitle class="font-heading text-lg font-bold tracking-tight">
@@ -58,7 +58,7 @@ watch(open, (isOpen) => {
 
       <!-- Modal content: scrollable -->
       <div class="overflow-y-auto flex-1">
-        <div class="flex flex-col md:flex-row gap-8 p-4 sm:p-6 lg:p-8">
+        <div class="flex flex-col md:flex-row gap-4 md:gap-8 p-3 sm:p-6 lg:p-8">
           <PostDetail
             v-if="slug"
             :slug="slug"

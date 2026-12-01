@@ -5,7 +5,7 @@
   <NuxtLink
     :to="localePath('/')"
     :aria-label="wordmarkBase ? '東方 Online' : undefined"
-    class="flex items-center gap-2 md:gap-3 min-w-0"
+    class="flex items-center gap-1.5 md:gap-3 min-w-0"
   >
     <template v-if="wordmarkBase">
       <img
@@ -33,7 +33,7 @@
         class="size-8 md:size-10 rounded-lg object-cover shrink-0"
       >
       <AppLogo v-else :size="32" class="md:size-10" />
-      <span class="font-heading text-xl md:text-2xl font-bold tracking-tight truncate">{{ portal.name }}</span>
+      <span class="font-heading text-sm sm:text-xl md:text-2xl font-bold tracking-tight truncate">{{ portal.name }}</span>
     </template>
   </NuxtLink>
 </template>

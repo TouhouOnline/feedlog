@@ -97,7 +97,7 @@ watch(() => route.path, () => { mobileNavOpen.value = false })
       <!-- Main bar -->
       <div class="h-14 md:h-20 flex items-center justify-between px-4 md:px-6 lg:px-10">
         <!-- Left: Hamburger (mobile) + Logo + Navigation (desktop) -->
-        <div class="flex items-center gap-3 md:gap-10">
+        <div class="flex min-w-0 items-center gap-2 md:gap-10">
           <!-- Mobile hamburger -->
           <button
             class="md:hidden w-9 h-9 flex items-center justify-center rounded-lg hover:bg-secondary transition-colors text-muted-foreground"
@@ -123,7 +123,7 @@ watch(() => route.path, () => { mobileNavOpen.value = false })
         </div>
 
         <!-- Right side -->
-        <div class="flex items-center gap-3 md:gap-4 lg:gap-6">
+        <div class="flex shrink-0 items-center gap-1 md:gap-4 lg:gap-6">
           <ThemeSwitcher />
           <LocaleSwitcher />
 
@@ -224,7 +224,7 @@ watch(() => route.path, () => { mobileNavOpen.value = false })
     <EditProfileDialog v-model:open="showEditProfile" />
 
     <!-- Page content (header is position:fixed, so add top padding equal to header height) -->
-    <main class="flex-1 w-full max-w-[1200px] mx-auto flex flex-col md:flex-row gap-8 px-4 md:px-6 lg:px-10 pt-20 md:pt-28 pb-6 md:pb-8">
+    <main class="flex-1 w-full max-w-[1200px] mx-auto flex flex-col md:flex-row gap-4 md:gap-8 px-4 md:px-6 lg:px-10 pt-[4.25rem] md:pt-28 pb-6 md:pb-8">
       <slot />
     </main>
   </div>
