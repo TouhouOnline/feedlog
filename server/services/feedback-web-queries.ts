@@ -2,12 +2,13 @@ import { timestampCursorKey } from './query-pagination'
 import { feedbackSummaryFields, hasOtherMergedAuthors } from './feedback-queries'
 import { postFilterConditions, type PostFilter } from '../utils/postFilterConditions'
 import { eq, and, desc, asc, sql, inArray } from 'drizzle-orm'
-import { post, user, vote, conversation } from '../db/schemas'
+import { post, postCrashReport, user, vote, conversation } from '../db/schemas'
 import type { ContentReader } from './content-context'
 import { z } from 'zod'
 import { encodeWebCursor, decodeWebCursor } from './web-pagination'
 import { createError } from 'h3'
 import { ROADMAP_STATUSES, type RoadmapStatus } from '../../shared/types/post'
+import { readCrashReport } from '../../shared/utils/crash-report'
 
 export async function listPublicFeedback(context: ContentReader, input: { boardId?: string; status?: string[]; sort: string; order: string; cursor?: string; pageSize: number }, viewerId?: string) {
   const { db, orgId } = context
@@ -107,6 +108,7 @@ export async function getFeedbackDetail(context: ContentReader, slug: string, vi
     .select({
       id: post.id,
       sourceConversationId: post.sourceConversationId,
+      hasCrashReport: viewerId ? sql<boolean>`exists(select 1 from ${postCrashReport} where ${postCrashReport.postId} = ${post.id})` : sql<boolean>`false`,
       slug: post.slug,
       title: post.title,
       content: post.content,
@@ -211,6 +213,7 @@ export async function getFeedbackDetail(context: ContentReader, slug: string, vi
   return {
     id: row.id,
     ...(canReadInbox ? { sourceConversationId: row.sourceConversationId, sourceConversationTitle } : {}),
+    ...(row.hasCrashReport && (canReadInbox || viewerId === row.authorId) ? { hasCrashReport: true } : {}),
     slug: row.slug,
     title: row.title,
     content: row.content,
@@ -235,6 +238,16 @@ export async function getFeedbackDetail(context: ContentReader, slug: string, vi
     updatedAt: row.updatedAt.toISOString(),
     canonicalPost,
   }
+}
+
+export async function getFeedbackCrashReport(context: ContentReader, slug: string, viewerId: string, role: string | null) {
+  const [attachment] = await context.db.select({ content: postCrashReport.content })
+    .from(postCrashReport)
+    .innerJoin(post, eq(post.id, postCrashReport.postId))
+    .where(and(eq(post.orgId, context.orgId), eq(post.slug, slug),
+      role === 'owner' || role === 'manager' ? undefined : eq(post.authorId, viewerId)))
+    .limit(1)
+  return attachment ? readCrashReport(attachment.content) : null
 }
 
 export async function listManagementFeedback(context: ContentReader, input: { filter: PostFilter; sort: string; order: string; page: number; pageSize: number; sourceConversationId?: string }) {

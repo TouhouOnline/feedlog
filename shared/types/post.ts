@@ -91,6 +91,7 @@ export interface PostListItem {
 
 // Detail (includes content, excludes excerpt)
 export interface PostDetail {
+  hasCrashReport?: boolean
   sourceConversationId?: string | null
   sourceConversationTitle?: string | null
   id: string

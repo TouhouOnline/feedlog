@@ -212,6 +212,15 @@
       "signInAndSubmit": "Sign in & Post",
       "dialogTitle": "Submit Feedback",
       "dialogDescription": "Submit new feedback",
+      "crashReport": {
+        "title": "{game} game error",
+        "attach": "Attach error report",
+        "remove": "Remove attachment",
+        "download": "Download error report",
+        "visibility": "The error report is visible to the author and feedback managers.",
+        "missing": "The error report could not be carried over. You can attach the downloaded JSON file.",
+        "invalid": "Choose a JSON error report exported by the game, up to 256 KiB."
+      },
       "guestHint": {
         "before": "Posting as a guest. ",
         "link": "Sign in",

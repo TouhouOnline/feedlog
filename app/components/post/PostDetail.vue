@@ -475,6 +475,12 @@ async function handleShare() {
           </div>
           <PostContent v-if="post.content" :content="post.content" />
           <div v-else class="h-20 bg-muted rounded animate-pulse" />
+          <a
+            v-if="post.hasCrashReport && (isPostAuthor || isOrgManager)"
+            :href="`/api/posts/${encodeURIComponent(post.slug)}/crash-report`"
+            class="inline-flex w-fit items-center gap-2 text-sm text-primary underline underline-offset-4"
+            download
+          ><Icon name="lucide:file-down" size="16" />{{ $t('post.submit.crashReport.download') }}</a>
         </template>
       </div>
 
