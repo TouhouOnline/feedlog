@@ -6,15 +6,30 @@ import { PGlite } from '@electric-sql/pglite'
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
 import { vector } from '@electric-sql/pglite/vector'
 import { drizzle } from 'drizzle-orm/pglite'
-import { board, comment, post, vote } from '../server/db/schemas'
+import { board, comment, post, postCrashReport, vote } from '../server/db/schemas'
 import type { ContentContext } from '../server/services/content-context'
-import { updateOwnPostSchema } from '../shared/schemas/post'
+import { createPostSchema, updateOwnPostSchema } from '../shared/schemas/post'
 import { statusFilterToStatuses } from '../shared/types/post'
+import { crashReportMaxBytes } from '../shared/utils/crash-report'
 
 // The service gets its database from the transaction context in this test.
 mock.module('../server/db/index.ts', { namedExports: { db: {} } })
 const { feedbackRecord, updateFeedback } = await import('../server/services/feedback')
-const { getFeedbackDetail, getRoadmap, listPublicFeedback } = await import('../server/services/feedback-web-queries')
+const { getFeedbackCrashReport, getFeedbackDetail, getRoadmap, listPublicFeedback } = await import('../server/services/feedback-web-queries')
+
+const crashReport = JSON.stringify({
+  schema: 'eagler-touhou/crash-report/1', id: 'sample-1', game: 'th075', createdAt: '2026-01-01T00:00:00.000Z',
+  errors: [{ source: 'runtime-fatal', error: { message: 'Example crash' } }],
+})
+
+test('feedback creation accepts an optional bounded game error report', () => {
+  const post = { title: 'TH075', content: 'Steps to reproduce' }
+  assert.equal(createPostSchema.safeParse(post).success, true)
+  assert.equal(createPostSchema.parse({ ...post, crashReport }).crashReport, crashReport)
+  assert.equal(createPostSchema.safeParse({ ...post, crashReport: '{}' }).success, false)
+  const oversized = JSON.stringify({ ...JSON.parse(crashReport), logs: ['字'.repeat(crashReportMaxBytes / 2)] })
+  assert.equal(createPostSchema.safeParse({ ...post, crashReport: oversized }).success, false)
+})
 
 test('public edits accept changing boards and closing but not other status changes', () => {
   const boardId = randomUUID()
@@ -52,7 +67,22 @@ test('moving and closing feedback are scoped to its author or a moderator and pr
   await db.insert(comment).values({ postId: report.id, authorId: 'reader', content: 'Still here' })
   await db.insert(vote).values({ postId: report.id, userId: 'reader' })
 
-  const reader = { db: db as unknown as ContentContext['db'], orgId }
+  // The production postgres-js driver returns rows directly from execute().
+  const readerDb = new Proxy(db, {
+    get(target, key) {
+      if (key === 'execute') return async (sql: Parameters<typeof db.execute>[0]) => (await target.execute(sql)).rows
+      return Reflect.get(target, key, target)
+    },
+  })
+  const reader = { db: readerDb as unknown as ContentContext['db'], orgId }
+  await db.insert(postCrashReport).values({ postId: report.id, content: crashReport })
+  assert.equal((await getFeedbackDetail(reader, report.slug, 'author', null)).hasCrashReport, true)
+  assert.equal((await getFeedbackDetail(reader, report.slug, 'manager', 'manager')).hasCrashReport, true)
+  assert.equal((await getFeedbackDetail(reader, report.slug, 'visitor', null)).hasCrashReport, undefined)
+  assert.equal((await getFeedbackCrashReport(reader, report.slug, 'author', null))?.text, crashReport)
+  assert.equal((await getFeedbackCrashReport(reader, report.slug, 'manager', 'manager'))?.text, crashReport)
+  assert.equal(await getFeedbackCrashReport(reader, report.slug, 'visitor', 'contributor'), null)
+  assert.equal(await getFeedbackCrashReport({ ...reader, orgId: 'other-org' }, report.slug, 'manager', 'manager'), null)
   function patch(id: string, input: Parameters<typeof updateFeedback>[2], userId = 'author', role: string | null = null, activeOrg = orgId) {
     return db.transaction(tx => updateFeedback({
       ...reader, db: tx as unknown as ContentContext['db'], orgId: activeOrg, userId, role,

@@ -212,6 +212,15 @@
       "signInAndSubmit": "登录并发布",
       "dialogTitle": "提交反馈",
       "dialogDescription": "提交新反馈",
+      "crashReport": {
+        "title": "{game} 游戏错误",
+        "attach": "添加错误报告",
+        "remove": "移除附件",
+        "download": "下载错误报告",
+        "visibility": "错误报告附件仅发帖者和反馈管理员可见。",
+        "missing": "未能带入错误报告，可以手动添加下载的 JSON 文件。",
+        "invalid": "请选择游戏导出的 JSON 错误报告，大小不能超过 256 KiB。"
+      },
       "guestHint": {
         "before": "正在以访客身份提交。",
         "link": "登录",

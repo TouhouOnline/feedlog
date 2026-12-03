@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
   setResponseStatus(event, 201)
   return {
     id: created.id,
+    ...(body.crashReport ? { hasCrashReport: true } : {}),
     slug: created.slug,
     title: created.title,
     content: created.content,

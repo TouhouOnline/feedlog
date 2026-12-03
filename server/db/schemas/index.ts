@@ -116,6 +116,11 @@ export const post = pgTable('post', {
   index('idx_post_merged_to').on(t.mergedTo).where(sql`${t.mergedTo} IS NOT NULL`),
 ])
 
+export const postCrashReport = pgTable('post_crash_report', {
+  postId: uuid('post_id').primaryKey().references(() => post.id, { onDelete: 'cascade' }),
+  content: text().notNull(),
+})
+
 export const comment = pgTable('comment', {
   id: uuid().primaryKey().$defaultFn(() => uuidv7()),
   postId: uuid('post_id').notNull(),

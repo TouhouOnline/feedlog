@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import '~/assets/css/md-editor-preview.css'
+import { crashReportDraftKey, crashReportMaxBytes, readCrashReport } from '~~/shared/utils/crash-report'
 
 const props = defineProps<{
   defaultBoardId?: string
   /** Seed values from a pre-filled submit link (`/?new=1&title=&body=`). */
-  prefill?: { title?: string; body?: string }
+  prefill?: { title?: string; body?: string; boardId?: string; crashReport?: string; missingCrashReport?: boolean }
 }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ created: [slug: string] }>()
@@ -44,6 +45,11 @@ const title = ref('')
 const content = ref('')
 const submitting = ref(false)
 const error = ref('')
+const crashReport = shallowRef<ReturnType<typeof readCrashReport>>(null)
+const crashReportInput = ref<HTMLInputElement>()
+const crashReportError = ref(false)
+const missingCrashReport = ref(false)
+let reportSelection = 0
 
 const { onUploadImg } = useUploadImg(() => ensureIdentity('allowPost'))
 
@@ -106,12 +112,51 @@ function reset() {
   title.value = ''
   content.value = ''
   error.value = ''
+  removeCrashReport()
   similarPosts.value = []
   showDetailSlug.value = null
   awaitingLogin.value = false
 }
 
+function rememberCrashReport() {
+  if (!crashReport.value) return
+  try {
+    sessionStorage.setItem(crashReportDraftKey, JSON.stringify({
+      crashReport: crashReport.value.text, title: title.value, body: content.value, boardId: selectedBoardId.value ?? undefined,
+    }))
+  } catch {}
+}
+
+function removeCrashReport() {
+  reportSelection++
+  crashReport.value = null
+  crashReportError.value = false
+  missingCrashReport.value = false
+  try { sessionStorage.removeItem(crashReportDraftKey) } catch {}
+}
+
+async function chooseCrashReport(event: Event) {
+  const input = event.currentTarget as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  const selection = ++reportSelection
+  try {
+    const report = file.size <= crashReportMaxBytes ? readCrashReport(await file.text()) : null
+    if (!open.value || reportSelection !== selection) return
+    crashReportError.value = !report
+    if (report) {
+      crashReport.value = report
+      missingCrashReport.value = false
+      rememberCrashReport()
+    }
+  } catch {
+    if (open.value && reportSelection === selection) crashReportError.value = true
+  }
+}
+
 async function handleSubmit() {
+  if (submitting.value) return
   if (!selectedBoardId.value) {
     error.value = t('post.submit.errors.selectBoard')
     return
@@ -130,21 +175,23 @@ async function handleSubmit() {
   // When guest posting is off this opens the sign-in modal instead and the draft
   // waits; that path is reachable from a pre-filled link, where the reporter
   // arrives already holding text worth not throwing away.
-  if (!await ensureIdentity('allowPost')) {
-    awaitingLogin.value = true
-    return
-  }
-
+  rememberCrashReport()
   submitting.value = true
   error.value = ''
 
   try {
+    if (!await ensureIdentity('allowPost')) {
+      // Restore the attachment after an account reload for review before posting.
+      awaitingLogin.value = !crashReport.value
+      return
+    }
     const result = await useApiFetch<PostDetail>('/api/posts', {
       method: 'POST',
       body: {
         title: title.value,
         content: content.value,
         boardId: selectedBoardId.value,
+        ...(crashReport.value ? { crashReport: crashReport.value.text } : {}),
       },
     })
     // Refresh board counts
@@ -173,9 +220,20 @@ watch(hasAccount, (v) => {
 // Set default board when modal opens, reset when it closes
 watch(open, (v) => {
   if (v) {
-    selectedBoardId.value = props.defaultBoardId ?? boards.value[0]?.id ?? null
+    selectedBoardId.value = props.prefill?.boardId ?? props.defaultBoardId ?? boards.value[0]?.id ?? null
     if (props.prefill?.title) title.value = props.prefill.title
     if (props.prefill?.body) content.value = props.prefill.body
+    missingCrashReport.value = props.prefill?.missingCrashReport === true
+    if (props.prefill?.crashReport) {
+      const report = readCrashReport(props.prefill.crashReport)
+      if (report) {
+        crashReport.value = report
+        if (!title.value) title.value = t('post.submit.crashReport.title', { game: report.game.toUpperCase() || 'Touhou Online' })
+        if (!content.value && report.userComment) content.value = report.userComment
+      } else {
+        missingCrashReport.value = true
+      }
+    }
   } else {
     reset()
   }
@@ -251,6 +309,24 @@ watch(open, (v) => {
           />
         </div>
 
+        <div class="flex flex-col gap-2 shrink-0">
+          <input ref="crashReportInput" type="file" accept=".json,application/json" hidden @change="chooseCrashReport" />
+          <div class="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" :disabled="submitting" @click="crashReportInput?.click()">
+              <Icon name="lucide:paperclip" size="16" />{{ $t('post.submit.crashReport.attach') }}
+            </Button>
+            <template v-if="crashReport">
+              <span class="break-all text-sm">{{ crashReport.filename }}</span>
+              <Button type="button" variant="ghost" size="sm" :disabled="submitting" @click="removeCrashReport">
+                {{ $t('post.submit.crashReport.remove') }}
+              </Button>
+            </template>
+          </div>
+          <p v-if="crashReport" class="text-xs text-muted-foreground">{{ $t('post.submit.crashReport.visibility') }}</p>
+          <p v-if="crashReportError" role="alert" class="text-sm text-destructive">{{ $t('post.submit.crashReport.invalid') }}</p>
+          <p v-else-if="missingCrashReport" role="alert" class="text-sm text-destructive">{{ $t('post.submit.crashReport.missing') }}</p>
+        </div>
+
         <!-- Error message -->
         <p v-if="error" class="text-sm text-destructive shrink-0">{{ error }}</p>
 
@@ -258,7 +334,7 @@ watch(open, (v) => {
           {{ $t('post.submit.guestHint.before') }}<button
             type="button"
             class="text-primary font-semibold underline underline-offset-2 hover:opacity-80 transition-opacity"
-            @click="loginModal.open()"
+            @click="rememberCrashReport(); loginModal.open()"
           >{{ $t('post.submit.guestHint.link') }}</button>{{ $t('post.submit.guestHint.after') }}
         </p>
 

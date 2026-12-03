@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { crashReportDraftKey, crashReportDraftSchema } from '~~/shared/utils/crash-report'
+
 usePageOg({ kind: 'home' })
 const portalOrg = usePortalOrg() // for the sr-only <h1> below
 const branding = computed(() => portalOrg.value.branding)
@@ -215,16 +217,24 @@ function openSubmit() {
 // arrive holding a draft, so making them sign in first would throw it away.
 // Caps mirror the form's own limits; over-long values are truncated rather than
 // rejected, since a broken link should still get the reporter to a usable form.
-const submitPrefill = ref<{ title?: string; body?: string }>()
+const submitPrefill = ref<{ title?: string; body?: string; boardId?: string; crashReport?: string; missingCrashReport?: boolean }>()
+watch(showSubmit, (open) => { if (!open) submitPrefill.value = undefined })
 
 onMounted(() => {
   const q = route.query
+  // The normal sign-in flow may reload the portal while this tab still holds its draft.
+  let draft: (typeof submitPrefill)['value']
+  try {
+    const saved = sessionStorage.getItem(crashReportDraftKey)
+    if (saved) draft = crashReportDraftSchema.safeParse(JSON.parse(saved)).data
+  } catch {}
   // `?new` with no value parses to null — bare presence counts as enabled.
-  if (q.new === undefined || q.new === '0' || q.new === 'false') return
+  if (!draft && (q.new === undefined || q.new === '0' || q.new === 'false')) return
 
-  submitPrefill.value = {
+  submitPrefill.value = draft ?? {
     title: typeof q.title === 'string' ? q.title.slice(0, 200) : undefined,
     body: typeof q.body === 'string' ? q.body.slice(0, 10000) : undefined,
+    missingCrashReport: q.crashReport === '1',
   }
   showSubmit.value = true
 
@@ -235,6 +245,7 @@ onMounted(() => {
   delete query.new
   delete query.title
   delete query.body
+  delete query.crashReport
   router.replace({ query })
 })
 

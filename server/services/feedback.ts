@@ -1,7 +1,7 @@
 import { lockFeedback } from './feedback-lock'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { z } from 'zod'
-import { board, comment, commentLike, conversation, message, post, postSearch, postSubscription, postUnread, vote } from '../db/schemas'
+import { board, comment, commentLike, conversation, message, post, postCrashReport, postSearch, postSubscription, postUnread, vote } from '../db/schemas'
 import { createPostSchema, updatePostSchema } from '../../shared/schemas/post'
 import { createPostRecord } from '../utils/post-create'
 import { contentError, isModerator, requireModerator, type ContentReader, type ContentContext } from './content-context'
@@ -18,10 +18,11 @@ async function assertBoard(context: ContentContext, id?: string | null) {
   if (!record) throw contentError(404, 'Board not found')
 }
 export async function createFeedback(context: ContentContext, body: z.infer<typeof createPostSchema>, source: 'portal' | 'mcp' = 'portal') {
-  const input = createPostSchema.parse(body)
+  const { crashReport, ...input } = createPostSchema.parse(body)
   await lockFeedback(context)
   await assertBoard(context, input.boardId)
   const record = await createPostRecord({ ...input, orgId: context.orgId, authorId: context.userId, subscribeAuthor: !isModerator(context) }, context.db)
+  if (crashReport) await context.db.insert(postCrashReport).values({ postId: record.id, content: crashReport })
   context.afterCommit.push(() => publishDomainEvent(context.event, createDomainEvent({
     name: 'feedback.created', orgId: context.orgId, userId: context.userId,
     data: { feedbackId: record.id, boardId: record.boardId, source, messageId: null },
