@@ -2,6 +2,7 @@
 import '~/assets/css/md-editor-preview.css'
 import { resolveAttachmentUrl } from '~/utils/attachment'
 import { toast } from 'vue-sonner'
+import { CHANGELOG_DRAFT_CONTENT } from '~~/shared/utils/changelog-writing'
 
 const props = defineProps<{
   changelogId?: string
@@ -29,8 +30,13 @@ const saving = ref(false)
 const publishing = ref(false)
 const deleting = ref(false)
 
-const localTitle = ref('')
-const localContent = ref('')
+const localContent = ref(props.changelogId ? '' : CHANGELOG_DRAFT_CONTENT)
+const localContentEn = ref('')
+const editingLanguage = ref('zh')
+const editingContent = computed({
+  get: () => editingLanguage.value === 'zh' ? localContent.value : localContentEn.value,
+  set: (value: string) => { if (editingLanguage.value === 'zh') localContent.value = value; else localContentEn.value = value },
+})
 const localCategories = ref<ChangelogCategory[]>([])
 const localHasCover = ref(false)
 const localCoverUrl = ref<string | null>(null)
@@ -42,20 +48,20 @@ const showAiModal = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 
 // Snapshot for dirty detection (must be reactive so isDirty re-evaluates on snapshot change)
-const snapshot = ref({ title: '', content: '', categories: '[]', cover: null as string | null })
+const snapshot = ref({ content: localContent.value, contentEn: '', categories: '[]', cover: null as string | null })
 
 function takeSnapshot() {
   snapshot.value = {
-    title: localTitle.value,
     content: localContent.value,
+    contentEn: localContentEn.value,
     categories: JSON.stringify(localCategories.value),
     cover: localCoverUrl.value,
   }
 }
 
 const isDirty = computed(() =>
-  localTitle.value !== snapshot.value.title
-  || localContent.value !== snapshot.value.content
+  localContent.value !== snapshot.value.content
+  || localContentEn.value !== snapshot.value.contentEn
   || JSON.stringify(localCategories.value) !== snapshot.value.categories
   || localCoverUrl.value !== snapshot.value.cover,
 )
@@ -65,8 +71,8 @@ if (props.changelogId) {
   loading.value = true
   try {
     const data = await useApiFetch<ChangelogAdminDetail>(`/api/admin/changelogs/${props.changelogId}`)
-    localTitle.value = data.title
     localContent.value = data.content
+    localContentEn.value = data.contentEn ?? ''
     localCategories.value = (data.categories ?? []) as ChangelogCategory[]
     localCoverUrl.value = data.cover
     localHasCover.value = !!data.cover
@@ -89,6 +95,7 @@ async function handleFileChange(e: Event) {
   const target = e.target as HTMLInputElement
   if (!target.files || target.files.length === 0) return
   const file = target.files[0]
+  if (!file) return
 
   // Show local blob preview immediately
   coverPreviewBlob.value = URL.createObjectURL(file)
@@ -155,16 +162,16 @@ function statusLabel(status: string) {
 }
 
 async function handleSave() {
-  if (!localTitle.value.trim() || !localContent.value.trim()) {
-    toast.error(t('changelog.editor.titleContentRequired'))
+  if (!localContent.value.trim()) {
+    toast.error(t('changelog.editor.contentRequired'))
     return
   }
   saving.value = true
 
   try {
     const body = {
-      title: localTitle.value.trim(),
       content: localContent.value,
+      contentEn: localContentEn.value,
       categories: localCategories.value,
       cover: localCoverUrl.value,
     }
@@ -194,8 +201,8 @@ async function handleSave() {
 }
 
 async function handlePublish() {
-  if (!localTitle.value.trim() || !localContent.value.trim()) {
-    toast.error(t('changelog.editor.titleContentRequiredPublish'))
+  if (!localContent.value.trim() || !localContentEn.value.trim()) {
+    toast.error(t('changelog.editor.bothLanguagesRequired'))
     return
   }
   publishing.value = true
@@ -206,8 +213,8 @@ async function handlePublish() {
       await useApiFetch(`/api/admin/changelogs/${props.changelogId}`, {
         method: 'PATCH',
         body: {
-          title: localTitle.value.trim(),
           content: localContent.value,
+          contentEn: localContentEn.value,
           categories: localCategories.value,
           cover: localCoverUrl.value,
         },
@@ -285,7 +292,7 @@ onMounted(() => {
 onBeforeUnmount(() => removeGuard?.())
 
 function handleAiApply(result: ChangelogAiResult) {
-  localTitle.value = result.title
+  editingLanguage.value = 'zh'
   localContent.value = result.content
   localCategories.value = result.categories as ChangelogCategory[]
   showAiModal.value = false
@@ -362,7 +369,7 @@ function handleAiApply(result: ChangelogAiResult) {
     <div class="flex flex-1 flex-col min-h-0 overflow-y-auto bg-muted/10 lg:flex-row lg:overflow-hidden">
 
       <!-- Left: Details (scrollable) -->
-      <div class="flex w-full shrink-0 flex-col gap-6 border-b border-border p-6 lg:w-[400px] lg:overflow-y-auto lg:border-b-0 lg:border-r xl:w-[460px]">
+      <div class="order-2 flex w-full shrink-0 flex-col gap-6 lg:order-1 border-b border-border p-6 lg:w-[400px] lg:overflow-y-auto lg:border-b-0 lg:border-r xl:w-[460px]">
         <h2 class="shrink-0 text-xl font-bold text-foreground">{{ $t('changelog.editor.details') }}</h2>
 
         <!-- Featured Image -->
@@ -418,18 +425,9 @@ function handleAiApply(result: ChangelogAiResult) {
           </div>
         </section>
 
-        <!-- Title & Types -->
+        <!-- Categories -->
         <section class="shrink-0 rounded-xl border border-border bg-card p-5 shadow-sm">
           <div class="grid gap-6">
-            <div>
-              <label class="mb-2 block text-sm font-semibold text-foreground">{{ $t('changelog.editor.titleLabel') }}</label>
-              <input
-                v-model="localTitle"
-                maxlength="70"
-                :placeholder="$t('changelog.editor.titlePlaceholder')"
-                class="h-10 w-full rounded-lg border border-border bg-muted/30 px-3 text-sm outline-none transition-colors focus:border-primary focus:bg-background focus:ring-1 focus:ring-primary/30"
-              >
-            </div>
             <div>
               <label class="mb-2 block text-sm font-semibold text-foreground">{{ $t('changelog.editor.types') }}</label>
               <div class="flex flex-wrap gap-2">
@@ -450,17 +448,22 @@ function handleAiApply(result: ChangelogAiResult) {
       </div>
 
       <!-- Right: Body (fills height, editor stretches) -->
-      <div class="flex min-h-[480px] min-w-0 flex-1 flex-col p-6 lg:min-h-0 lg:pb-6">
+      <div class="order-1 flex min-h-[480px] min-w-0 flex-1 flex-col p-6 lg:order-2 lg:min-h-0 lg:pb-6">
         <div class="mb-4 flex shrink-0 items-center justify-between">
-          <h2 class="text-xl font-bold text-foreground">{{ $t('changelog.editor.content') }}</h2>
+          <Tabs v-model="editingLanguage">
+            <TabsList :aria-label="$t('changelog.editor.content')">
+              <TabsTrigger value="zh">{{ $t('changelog.editor.chinese') }}</TabsTrigger>
+              <TabsTrigger value="en">{{ $t('changelog.editor.english') }}</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
 
         <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
           <ClientOnly>
             <div class="editor-preview-styled min-h-0 flex-1 overflow-hidden [&_.md-editor]:rounded-lg [&_.md-editor]:border-transparent [&_.md-editor]:shadow-[0_0_0_1px_rgba(0,0,0,0.08)] dark:[&_.md-editor]:shadow-[0_0_0_1px_rgba(255,255,255,0.1)]">
               <ThemedMdEditor
-                v-model="localContent"
-                language="en-US"
+                v-model="editingContent"
+                :language="editingLanguage === 'zh' ? 'zh-CN' : 'en-US'"
                 :placeholder="$t('changelog.editor.contentPlaceholder')"
                 :preview="false"
                 :max-length="20000"

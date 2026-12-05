@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { resolveAttachmentUrl } from '~/utils/attachment'
+import { changelogContent } from '~~/shared/utils/changelog-writing'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const body = computed(() => changelogContent(entry.value ?? { content: '' }, locale.value))
 const localePath = useLocalePath()
 
 const CATEGORY_LABEL = computed<Record<string, string>>(() => ({
@@ -33,8 +35,8 @@ const formatDate = useFormatDate()
 
 usePageOg({
   kind: 'changelogEntry',
-  title: () => entry.value?.title,
-  content: () => entry.value?.content,
+  title: () => t('changelog.title'),
+  content: () => body.value,
   publishedAt: () => entry.value?.publishedAt,
 })
 
@@ -79,7 +81,7 @@ function badgeClass(cat: string) {
         >
           <img
             :src="coverUrl"
-            :alt="entry.title"
+            :alt="$t('a11y.coverImage')"
             class="w-full h-full object-cover"
             width="1200" height="480" loading="lazy"
           >
@@ -100,13 +102,11 @@ function badgeClass(cat: string) {
             </span>
           </div>
 
-          <h1 class="font-heading text-xl sm:text-2xl md:text-3xl font-bold leading-tight break-words">
-            {{ entry.title }}
-          </h1>
-
           <div class="border-t border-border pt-4 sm:pt-6 min-w-0 [&_pre]:max-w-full [&_pre]:overflow-x-auto">
-            <PostContent v-if="entry.content" :content="entry.content" />
+            <PostContent v-if="body" :content="body" />
           </div>
+
+          <p v-if="entry.author" class="text-sm text-muted-foreground">{{ entry.author.name || entry.author.username || 'Touhou Online' }}</p>
 
           <ChangelogReactions
             :changelog-id="entry.id"

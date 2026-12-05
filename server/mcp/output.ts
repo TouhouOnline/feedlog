@@ -29,7 +29,7 @@ const summaryFields: Record<string, readonly string[]> = {
   feedback: ['id', 'boardId', 'authorId', 'slug', 'status', 'title', 'excerpt', 'voteCount', 'commentCount', 'mergedTo', 'createdAt', 'updatedAt', 'url', 'deleted', 'sourceId', 'targetId', 'previousPrimaryId'],
   help_collection: ['id', 'name', 'description', 'icon', 'visible', 'position', 'articleCount', 'deleted'],
   help_article: ['id', 'collectionId', 'shortId', 'slug', 'status', 'title', 'description', 'aiEnabled', 'position', 'publishedAt', 'createdAt', 'updatedAt', 'collection', 'url', 'warnings', 'deleted'],
-  changelog: ['id', 'authorId', 'slug', 'status', 'title', 'categories', 'cover', 'publishedTitle', 'publishedCategories', 'publishedCover', 'publishedAt', 'createdAt', 'updatedAt', 'url', 'deleted'],
+  changelog: ['id', 'authorId', 'slug', 'status', 'categories', 'cover', 'publishedCategories', 'publishedCover', 'publishedAt', 'createdAt', 'updatedAt', 'url', 'deleted'],
   comment: ['id', 'postId', 'parentId', 'replyToId', 'replyCount', 'likeCount', 'authorId', 'content', 'type', 'metadata', 'editedAt', 'createdAt', 'updatedAt', 'hasLiked', 'author', 'deleted', 'deletedCount'],
   portal_settings: ['portalUrl', 'helpCenterEnabled'],
 }

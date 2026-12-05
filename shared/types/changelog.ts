@@ -7,21 +7,20 @@ export type ChangelogStatus = typeof CHANGELOG_STATUSES[number]
 export const CHANGELOG_EMOJIS = ['👍', '❤️', '🎉', '✨', '👀', '🤔'] as const
 export type ChangelogEmoji = typeof CHANGELOG_EMOJIS[number]
 
-export const AI_STYLES = ['concise', 'structured', 'benefit-led', 'witty'] as const
-export type AiStyle = typeof AI_STYLES[number]
-
 export interface ChangelogAuthor {
   id: string
   name: string | null
   image: string | null
+  username?: string | null
 }
 
 // Public list/detail item (reads published_* fields)
 export interface ChangelogListItem {
   id: string
   slug: string
-  title: string
   content: string
+  contentEn: string | null
+  author: ChangelogAuthor
   categories: string[]
   cover: string | null
   publishedAt: string
@@ -33,7 +32,7 @@ export interface ChangelogListItem {
 export interface ChangelogAdminListItem {
   id: string
   slug: string
-  title: string
+  excerpt: string
   status: string
   categories: string[]
   cover: string | null
@@ -47,8 +46,8 @@ export interface ChangelogAdminDetail {
   id: string
   slug: string
   status: string
-  title: string
   content: string
+  contentEn: string | null
   categories: string[]
   cover: string | null
   publishedAt: string | null
@@ -58,7 +57,6 @@ export interface ChangelogAdminDetail {
 
 // AI generation result
 export interface ChangelogAiResult {
-  title: string
   categories: string[]
   content: string
 }

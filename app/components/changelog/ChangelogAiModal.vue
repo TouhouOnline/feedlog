@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { onClickOutside } from '@vueuse/core'
 
 const props = defineProps<{
   open: boolean
@@ -12,48 +11,13 @@ const emit = defineEmits<{
 
 const selectedFeedbackIds = ref<string[]>([])
 const selectedFeedback = ref<{ id: string; title: string }[]>([])
-const selectedStyle = ref<AiStyle>('concise')
 const changeContent = ref('')
 const generating = ref(false)
 const error = ref('')
 const attempted = ref(false)
 const showPickerModal = ref(false)
 
-const activePreviewId = ref<string | null>(null)
-const previewContainer = ref<HTMLElement | null>(null)
-
-onClickOutside(previewContainer, () => {
-  activePreviewId.value = null
-})
-
 const { t } = useI18n()
-
-const styleOptions = computed(() => [
-  {
-    id: 'concise' as AiStyle,
-    name: t('changelog.ai.styles.concise.name'),
-    desc: t('changelog.ai.styles.concise.desc'),
-    example: `<p><strong>Dark Mode Toggle</strong></p><p class="mt-1.5">You can now manually switch between light and dark themes in your personal settings, or let it sync automatically with your system preferences.</p>`,
-  },
-  {
-    id: 'structured' as AiStyle,
-    name: t('changelog.ai.styles.structured.name'),
-    desc: t('changelog.ai.styles.structured.desc'),
-    example: `<p><strong>v0.3.0 — 🌙 Dark Mode & Performance</strong></p><p class="mt-1.5">This release brings the highly requested Dark Mode and significant performance improvements to the roadmap board.</p><p class="mt-3">💎 <strong>Improvements</strong></p><ul class="mt-1 ml-4 list-disc space-y-0.5"><li>Added a dark mode toggle in personal settings</li><li>Reduced roadmap column repaint lag during drag-and-drop</li><li>Faster skeleton loading for large feedback boards</li></ul><p class="mt-3">🐞 <strong>Fixes</strong></p><ul class="mt-1 ml-4 list-disc space-y-0.5"><li>Fixed an issue where avatars wouldn't load on mobile devices</li><li>Resolved a crash when deleting comments with attachments</li></ul>`,
-  },
-  {
-    id: 'benefit-led' as AiStyle,
-    name: t('changelog.ai.styles.benefitLed.name'),
-    desc: t('changelog.ai.styles.benefitLed.desc'),
-    example: `<p><strong>Work comfortably at night with Dark Mode 🌙</strong></p><p class="mt-1.5">Stop straining your eyes during late-night triage sessions! You can now switch Feedlog to dark mode, making it easier to read and manage feedback in low-light environments.</p><ul class="mt-2 ml-4 list-disc space-y-0.5"><li>Toggle manually or sync with your system theme</li><li>High-contrast colors designed specifically to reduce eye fatigue</li><li>Available across all boards, roadmaps, and the admin dashboard</li></ul>`,
-  },
-  {
-    id: 'witty' as AiStyle,
-    name: t('changelog.ai.styles.witty.name'),
-    desc: t('changelog.ai.styles.witty.desc'),
-    example: `<p><strong>Feedlog v0.2.9</strong></p><p class="mt-1.5">We finally paid the electricity bill and turned off the lights! Dark mode is now officially available. We also spent the weekend sweeping the floors and squashing a few pesky bugs that were crawling around the roadmap board. Everything is now shipshape and running smoothly. Happy feedback hunting!</p>`,
-  },
-])
 
 function removeFeedback(id: string) {
   selectedFeedbackIds.value = selectedFeedbackIds.value.filter(i => i !== id)
@@ -80,7 +44,6 @@ async function handleGenerateAndApply() {
       body: {
         feedbackIds: selectedFeedbackIds.value,
         changeContent: changeContent.value.trim(),
-        style: selectedStyle.value,
       },
     })
     emit('apply', result)
@@ -152,56 +115,6 @@ async function handleGenerateAndApply() {
                       <Icon name="lucide:x" size="14" />
                     </button>
                   </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- 2. Style Preset -->
-          <section>
-            <h4 class="mb-3 text-sm font-semibold text-foreground">
-              {{ $t('changelog.ai.stylePreset') }}
-            </h4>
-            <div ref="previewContainer" class="grid gap-3 sm:grid-cols-2">
-              <div
-                v-for="(opt, index) in styleOptions"
-                :key="opt.id"
-                class="relative flex flex-col items-start gap-1.5 rounded-lg border p-3 text-left transition-colors cursor-pointer"
-                :class="[
-                  selectedStyle === opt.id ? 'border-primary bg-primary/5' : 'border-border bg-background hover:bg-muted/50',
-                  activePreviewId === opt.id ? 'z-10' : ''
-                ]"
-                @click="selectedStyle = opt.id"
-              >
-                <div class="flex w-full items-center justify-between">
-                  <span class="text-sm font-semibold" :class="selectedStyle === opt.id ? 'text-primary' : 'text-foreground'">
-                    {{ opt.name }}
-                  </span>
-                  <button
-                    type="button"
-                    class="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                    :title="$t('changelog.ai.viewExample')"
-                    @click.stop="activePreviewId = activePreviewId === opt.id ? null : opt.id"
-                  >
-                    <Icon name="lucide:info" size="14" />
-                  </button>
-                </div>
-                <span class="text-[11px] leading-snug text-muted-foreground">
-                  {{ opt.desc }}
-                </span>
-
-                <!-- Popup Preview -->
-                <div
-                  v-if="activePreviewId === opt.id"
-                  class="absolute left-0 z-50 w-[320px] rounded-lg border border-border bg-popover p-4 shadow-xl cursor-default"
-                  :class="index < 2 ? 'top-[calc(100%+8px)]' : 'bottom-[calc(100%+8px)]'"
-                  @click.stop
-                >
-                  <p class="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{{ $t('changelog.ai.examplePreview') }}</p>
-                  <div
-                    class="text-[13px] text-popover-foreground leading-relaxed"
-                    v-html="opt.example"
-                  />
                 </div>
               </div>
             </div>

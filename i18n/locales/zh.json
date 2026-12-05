@@ -136,15 +136,11 @@
       "clickReplace": "点击替换",
       "clickUpload": "点击上传封面图",
       "coverHint": "推荐尺寸:1200 × 480 px(2.5:1)",
-      "titleLabel": "标题",
-      "titlePlaceholder": "例如:我们最新版本的新功能",
       "types": "类型",
       "content": "正文",
       "contentPlaceholder": "在此撰写更新日志……",
       "aiWrite": "AI 撰写",
       "loadFailed": "加载更新日志失败",
-      "titleContentRequired": "标题和内容不能为空",
-      "titleContentRequiredPublish": "发布前必须填写标题和内容",
       "saveFailed": "保存失败",
       "publishSuccess": "更新日志发布成功",
       "publishFailed": "发布失败",
@@ -154,43 +150,26 @@
       "unsavedTitle": "有未保存的更改",
       "unsavedDescription": "你有未保存的更改。确定要离开吗?",
       "leave": "离开",
-      "stay": "留下"
+      "stay": "留下",
+      "contentRequired": "中文正文不能为空",
+      "bothLanguagesRequired": "请先补齐中文和英文正文，再发布",
+      "chinese": "中文",
+      "english": "英文"
     },
     "ai": {
       "title": "更新日志 AI 助手",
-      "subtitle": "根据你的反馈和改动生成草稿",
+      "subtitle": "按已上线的改动起草中文更新日志。",
       "selectFeedback": "选择相关反馈",
       "optional": "(可选)",
       "pickTooltip": "搜索要加入的其他反馈",
       "pickFeedback": "选择反馈",
       "remove": "移除",
-      "stylePreset": "风格预设",
-      "viewExample": "查看风格示例",
       "describeUpdates": "描述你的更新",
       "describePlaceholder": "你改了什么?(例如:新增 GitHub 登录,修复 Markdown 列表的 bug……)",
       "provideOne": "请至少提供关联反馈或更新描述其中之一。",
-      "examplePreview": "示例预览",
       "generating": "生成中……",
       "generate": "生成",
-      "generateFailed": "AI 生成失败",
-      "styles": {
-        "concise": {
-          "name": "简洁",
-          "desc": "直接清晰的语气——适合日常或小改动"
-        },
-        "structured": {
-          "name": "结构化",
-          "desc": "分类清晰、便于浏览——适合包含多项改动的大版本"
-        },
-        "benefitLed": {
-          "name": "价值导向",
-          "desc": "聚焦价值的语气——适合想重点突出的重要功能"
-        },
-        "witty": {
-          "name": "俏皮",
-          "desc": "轻松活泼的语气——适合日常维护或 bug 修复"
-        }
-      }
+      "generateFailed": "AI 生成失败"
     },
     "picker": {
       "title": "选择反馈",

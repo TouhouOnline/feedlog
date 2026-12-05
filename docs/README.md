@@ -24,6 +24,8 @@ else — OAuth, AI, file uploads, email — is optional.
 
 ## Development
 
+- [更新日志](./changelogs.md) — 中文草稿、英文翻译和发布流程。
+
 - **[Markdown editor architecture](./markdown-editor.md)** — visual editing, historical content preservation, unchanged entry behavior and deployment verification.
 
 ## AI Training

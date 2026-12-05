@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { resolveAttachmentUrl } from '~/utils/attachment'
+import { changelogContent } from '~~/shared/utils/changelog-writing'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const body = computed(() => changelogContent(props.entry, locale.value))
 const localePath = useLocalePath()
 
 const CATEGORY_LABEL = computed<Record<string, string>>(() => ({
@@ -80,7 +82,7 @@ function badgeClass(cat: string) {
         >
           <img
             :src="coverUrl"
-            :alt="entry.title"
+            :alt="$t('a11y.coverImage')"
             class="w-full h-full object-cover hover:scale-[1.02] transition-transform duration-300"
             width="1200" height="480" loading="lazy"
           >
@@ -88,22 +90,16 @@ function badgeClass(cat: string) {
 
         <div class="relative">
           <div class="p-3 sm:p-4 md:p-5 space-y-2.5 sm:space-y-3" :class="mobileExpanded ? '' : 'max-sm:max-h-[32rem] max-sm:overflow-hidden'">
-            <!-- Title + categories -->
-            <NuxtLink :to="localePath(`/changelog/${entry.slug}`)" class="group block touch-manipulation">
-              <h2 class="font-heading text-base sm:text-lg md:text-xl font-bold leading-snug break-words">
-                <span v-if="entry.categories.length > 0" class="mr-2 inline-flex flex-wrap items-center gap-1.5 align-middle">
-                  <span v-for="cat in entry.categories" :key="cat" :class="badgeClass(cat)">
-                    {{ CATEGORY_LABEL[cat] ?? cat }}
-                  </span>
-                </span>
-                <span class="group-hover:text-primary transition-colors">{{ entry.title }}</span>
-              </h2>
-            </NuxtLink>
+            <div v-if="entry.categories.length" class="flex flex-wrap items-center gap-1.5">
+              <span v-for="cat in entry.categories" :key="cat" :class="badgeClass(cat)">
+                {{ CATEGORY_LABEL[cat] ?? cat }}
+              </span>
+            </div>
 
             <!-- Collapsed preview -->
             <div v-if="collapseBodyByDefault && !expanded" class="relative border-t border-border/60 pt-2.5 sm:pt-3">
               <div class="post-content-wrap max-h-40 sm:max-h-48 overflow-hidden">
-                <PostContent :content="entry.content" />
+                <PostContent :content="body" />
               </div>
               <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card to-transparent" />
             </div>
@@ -120,8 +116,10 @@ function badgeClass(cat: string) {
 
             <!-- Full content -->
             <div v-if="!collapseBodyByDefault || expanded" class="post-content-wrap border-t border-border/60 pt-2.5 sm:pt-3">
-              <PostContent :content="entry.content" />
+              <PostContent :content="body" />
             </div>
+
+            <p v-if="entry.author" class="text-sm text-muted-foreground">{{ entry.author.name || entry.author.username || 'Touhou Online' }}</p>
 
             <!-- Reactions -->
             <ChangelogReactions

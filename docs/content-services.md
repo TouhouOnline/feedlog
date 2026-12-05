@@ -1,6 +1,6 @@
 # Content services
 
-Web APIs and MCP tools call the same domain services. The adapters retain their existing authentication methods and response formats; domain services own organization scoping, content rules and database queries. No schema migration is required for this separation.
+Web APIs and MCP tools call the same domain services. The adapters retain their existing authentication methods and response formats; domain services own organization scoping, content rules and database queries.
 
 | Domain | Service modules | Shared behavior |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ Web APIs and MCP tools call the same domain services. The adapters retain their 
 | Feedback | `feedback.ts`, `feedback-queries.ts`, `feedback-web-queries.ts` | CRUD, merge trees, vote counters, shared filters and explicit fields; Web views add viewer-specific votes, subscriptions and authorized source details |
 | Comments | `comments.ts`, `comment-threads.ts` | Authorship, replies, likes and counters; flat paginated records and threaded Web views |
 | Help Center | `help-center.ts`, `help-center-queries.ts` | Collection/article lifecycle, management reads and public visibility; both article detail adapters use `articleRecord` |
-| Changelogs | `changelogs.ts`, `changelog-queries.ts` | Editable content and published snapshots; shared management detail and status filters |
+| Changelogs | `changelogs.ts`, `changelog-queries.ts` | Chinese/English editing and published snapshots, author identity and required English at publication; see [changelog workflow](changelogs.md) |
 | Portal settings | `portal-settings.ts` | Effective settings, organization permission checks, metadata preservation and cache invalidation |
 
 ## Adapter responsibilities

@@ -183,8 +183,8 @@ function handleSelect(id: string) {
 
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-x-[12px] gap-y-[4px]">
-              <p class="font-heading text-[18px] font-bold leading-[26px] text-foreground">
-                {{ item.title }}
+              <p class="line-clamp-2 text-sm leading-6 text-foreground">
+                {{ item.excerpt }}
               </p>
               <div v-if="item.categories && item.categories.length" class="flex flex-wrap items-center gap-[6px]">
                 <span

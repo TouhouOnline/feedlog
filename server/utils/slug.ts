@@ -29,9 +29,9 @@ export async function generateSlug(title: string, maxRetries = 3): Promise<strin
 }
 
 // Generate slug with uniqueness check against changelog table
-export async function generateChangelogSlug(title: string, maxRetries = 3): Promise<string> {
+export async function generateChangelogSlug(maxRetries = 3): Promise<string> {
   const db = useDB()
-  return generateSlugWith(title, async (slug) => {
+  return generateSlugWith('', async (slug) => {
     const [existing] = await db.select({ id: changelog.id }).from(changelog).where(eq(changelog.slug, slug)).limit(1)
     return !!existing
   }, maxRetries)

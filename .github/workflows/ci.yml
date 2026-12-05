@@ -39,6 +39,9 @@ jobs:
       - name: Test feedback close permissions
         run: pnpm exec tsx --tsconfig .nuxt/tsconfig.server.json --experimental-test-module-mocks --test tests/feedback-close.test.ts
 
+      - name: Test bilingual changelog publication
+        run: pnpm exec tsx --tsconfig .nuxt/tsconfig.server.json --experimental-test-module-mocks --test tests/changelog.test.ts
+
       - name: Build (Node server)
         run: pnpm build
 

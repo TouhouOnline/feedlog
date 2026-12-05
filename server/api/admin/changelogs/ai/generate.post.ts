@@ -32,9 +32,8 @@ export default defineEventHandler(async (event) => {
     feedback.push(...posts)
   }
 
-  const style = body.style as AiStyle
-  const systemPrompt = buildSystemPrompt(style)
-  const userPrompt = buildUserPrompt(style, feedback, body.changeContent)
+  const systemPrompt = buildSystemPrompt()
+  const userPrompt = buildUserPrompt(feedback, body.changeContent)
 
   const client = new OpenAI({ apiKey, baseURL })
 
@@ -56,7 +55,6 @@ export default defineEventHandler(async (event) => {
     const categories = parsed.suggested_tags.filter(t => validTags.has(t))
 
     return {
-      title: parsed.title.slice(0, 70),
       categories,
       content: parsed.content_markdown,
     }

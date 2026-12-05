@@ -14,10 +14,10 @@ export async function listManagementChangelogs(context: ContentReader, input: { 
   if (search && search.length >= 1) {
     conditions.push(
       or(
-        sql`${search} <% ${changelog.title}`,
         sql`${search} <% ${changelog.content}`,
-        sql`${search} <% ${changelog.publishedTitle}`,
+        sql`${search} <% ${changelog.contentEn}`,
         sql`${search} <% ${changelog.publishedContent}`,
+        sql`${search} <% ${changelog.publishedContentEn}`,
       ),
     )
   }
@@ -32,6 +32,7 @@ export async function listManagementChangelogs(context: ContentReader, input: { 
   const rows = await db
     .select({
       ...changelogSummaryFields,
+      excerpt: sql<string>`left(${changelog.content}, 160)`,
       status: changelog.status,
       categories: changelog.categories,
       cover: changelog.cover,
@@ -41,13 +42,14 @@ export async function listManagementChangelogs(context: ContentReader, input: { 
       authorId: changelog.authorId,
       authorName: user.name,
       authorImage: user.image,
+      authorUsername: user.touhouUsername,
     })
     .from(changelog)
     .leftJoin(user, eq(changelog.authorId, user.id))
     .where(whereClause)
     .orderBy(
       ...(search
-        ? [sql`LEAST(${search} <<-> ${changelog.title}, ${search} <<-> ${changelog.content}, ${search} <<-> ${changelog.publishedTitle}, ${search} <<-> ${changelog.publishedContent})`]
+        ? [sql`LEAST(${search} <<-> ${changelog.content}, ${search} <<-> ${changelog.contentEn}, ${search} <<-> ${changelog.publishedContent}, ${search} <<-> ${changelog.publishedContentEn})`]
         : [desc(changelog.updatedAt), desc(changelog.id)]),
     )
     .limit(pageSize)
@@ -57,13 +59,13 @@ export async function listManagementChangelogs(context: ContentReader, input: { 
     data: rows.map(r => ({
       id: r.id,
       slug: r.slug,
-      title: r.title,
+      excerpt: r.excerpt,
       status: r.status,
       categories: r.categories,
       cover: r.cover,
       publishedAt: r.publishedAt,
       updatedAt: r.updatedAt,
-      author: { id: r.authorId, name: r.authorName, image: r.authorImage },
+      author: { id: r.authorId, name: r.authorName, image: r.authorImage, username: r.authorUsername },
     })),
     pagination: { page, pageSize, total: countResult?.total ?? 0 },
   }
@@ -71,8 +73,8 @@ export async function listManagementChangelogs(context: ContentReader, input: { 
 
 export async function getManagementChangelog(context: ContentReader, id: string) {
   const entry = await changelogRecord(context, id)
-  const { slug, status, title, content, categories, cover, publishedAt, createdAt, updatedAt } = entry
-  return { id, slug, status, title, content, categories, cover, publishedAt, createdAt, updatedAt }
+  const { slug, status, content, contentEn, categories, cover, publishedAt, createdAt, updatedAt } = entry
+  return { id, slug, status, content, contentEn, categories, cover, publishedAt, createdAt, updatedAt }
 }
 
 export async function listPublicChangelogs(context: ContentReader, input: { cursor?: string; pageSize: number }, viewerId?: string) {
@@ -95,14 +97,16 @@ export async function listPublicChangelogs(context: ContentReader, input: { curs
     .select({
       id: changelog.id,
       slug: changelog.slug,
-      title: changelog.publishedTitle,
       content: changelog.publishedContent,
+      contentEn: changelog.publishedContentEn,
+      authorId: changelog.authorId, authorName: user.name, authorImage: user.image, authorUsername: user.touhouUsername,
       categories: changelog.publishedCategories,
       cover: changelog.publishedCover,
       publishedAt: changelog.publishedAt,
       cursorKey: timestampCursorKey(changelog.publishedAt),
     })
     .from(changelog)
+    .leftJoin(user, eq(changelog.authorId, user.id))
     .where(whereClause)
     .orderBy(desc(changelog.publishedAt), desc(changelog.id))
     .limit(pageSize + 1)
@@ -154,8 +158,10 @@ export async function listPublicChangelogs(context: ContentReader, input: { curs
   const data: ChangelogListItem[] = items.map(r => ({
     id: r.id,
     slug: r.slug,
-    title: r.title ?? '',
+    title: '', // Compatibility for older launcher clients; titles are no longer authored.
     content: r.content ?? '',
+    contentEn: r.contentEn ?? null,
+    author: { id: r.authorId, name: r.authorName, image: r.authorImage, username: r.authorUsername },
     categories: (r.categories as string[]) ?? [],
     cover: r.cover ?? null,
     publishedAt: r.publishedAt!.toISOString(),
@@ -177,14 +183,16 @@ export async function getPublicChangelog(context: ContentReader, slug: string, v
     .select({
       id: changelog.id,
       slug: changelog.slug,
-      title: changelog.publishedTitle,
       content: changelog.publishedContent,
+      contentEn: changelog.publishedContentEn,
+      authorId: changelog.authorId, authorName: user.name, authorImage: user.image, authorUsername: user.touhouUsername,
       categories: changelog.publishedCategories,
       cover: changelog.publishedCover,
       publishedAt: changelog.publishedAt,
       cursorKey: timestampCursorKey(changelog.publishedAt),
     })
     .from(changelog)
+    .leftJoin(user, eq(changelog.authorId, user.id))
     .where(and(eq(changelog.slug, slug), eq(changelog.orgId, orgId), isNotNull(changelog.publishedAt)))
     .limit(1)
 
@@ -223,8 +231,10 @@ export async function getPublicChangelog(context: ContentReader, slug: string, v
   return {
     id: entry.id,
     slug: entry.slug,
-    title: entry.title ?? '',
+    title: '',
     content: entry.content ?? '',
+    contentEn: entry.contentEn ?? null,
+    author: { id: entry.authorId, name: entry.authorName, image: entry.authorImage, username: entry.authorUsername },
     categories: (entry.categories as string[]) ?? [],
     cover: entry.cover ?? null,
     publishedAt: entry.publishedAt!.toISOString(),
