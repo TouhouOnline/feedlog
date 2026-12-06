@@ -158,7 +158,7 @@
     },
     "ai": {
       "title": "Changelog AI Assistant",
-      "subtitle": "Draft Chinese release notes from shipped changes.",
+      "subtitle": "Draft Chinese release notes from released and internal-test changes.",
       "selectFeedback": "Select related feedback",
       "optional": "(Optional)",
       "pickTooltip": "Search for other posts to include",

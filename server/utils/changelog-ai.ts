@@ -4,7 +4,7 @@ interface FeedbackItem { title: string; content: string }
 
 export function buildSystemPrompt(): string {
   return `You draft Chinese release notes for Touhou Online. Return one JSON object with content_markdown (string) and suggested_tags (array containing new, improved or fixed). Do not generate an article title or English translation at the drafting stage.
-Use only confirmed shipped changes in the supplied release information. Feedback requests alone do not establish that a change shipped. Do not invent behavior, benefits, numbers or menu paths. Write short, natural sentences and include each relevant change once.
+Use only confirmed released changes or changes available in internal testing from the supplied release information. Put changes related to internal-test games under the optional 内部测试游戏 heading, separate from publicly released games. Feedback requests alone do not establish that a change is available. Do not invent behavior, benefits, numbers or menu paths. Write short, natural sentences and include each relevant change once.
 Follow these writing instructions and format:\n${CHANGELOG_DRAFT_CONTENT}`
 }
 

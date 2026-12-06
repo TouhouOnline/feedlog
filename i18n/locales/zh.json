@@ -158,7 +158,7 @@
     },
     "ai": {
       "title": "更新日志 AI 助手",
-      "subtitle": "按已上线的改动起草中文更新日志。",
+      "subtitle": "根据已发布和内部测试中的改动起草中文更新日志。",
       "selectFeedback": "选择相关反馈",
       "optional": "(可选)",
       "pickTooltip": "搜索要加入的其他反馈",
